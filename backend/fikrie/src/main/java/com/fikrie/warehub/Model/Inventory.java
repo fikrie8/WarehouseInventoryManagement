@@ -1,4 +1,4 @@
-package com.example.fikrie.Model;
+package com.fikrie.warehub.Model;
 
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;

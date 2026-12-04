@@ -1,11 +1,11 @@
-package com.example.fikrie.Service;
+package com.fikrie.warehub.Service;
 
-import com.example.fikrie.DataTransferObject.RequestRespondInbound;
-import com.example.fikrie.Exception.ResourceNotFoundException;
-import com.example.fikrie.Model.Inbound;
-import com.example.fikrie.Model.Inventory;
-import com.example.fikrie.Repository.InboundRepo;
-import com.example.fikrie.Repository.InventoryRepo;
+import com.fikrie.warehub.DataTransferObject.RequestRespondInbound;
+import com.fikrie.warehub.Exception.ResourceNotFoundException;
+import com.fikrie.warehub.Model.Inbound;
+import com.fikrie.warehub.Model.Inventory;
+import com.fikrie.warehub.Repository.InboundRepo;
+import com.fikrie.warehub.Repository.InventoryRepo;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
