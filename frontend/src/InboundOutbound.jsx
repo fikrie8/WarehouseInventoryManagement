@@ -71,7 +71,7 @@ const InboundOutbound = ({ user }) => {
             }
         } catch (err) {
             const errorMessage = getErrorMessage(err);
-            alert("Error. Failed to add");
+            alert(`Error. Failed to add ${subTab.toUpperCase()}.\nError details: ` + errorMessage);
             console.error("Failed to add inbound/outbound. Error details: " + errorMessage);
         }
     };

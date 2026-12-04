@@ -122,6 +122,17 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
 
+    // Triggers when business logic validation fails (e.g., location mismatch, invalid date range)
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ErrorResponse> handleIllegalArgument(IllegalArgumentException e) {
+        ErrorResponse response = new ErrorResponse();
+        response.setStatusCode(HttpStatus.BAD_REQUEST.value());
+        response.setError("Bad Request");
+        response.setMessage(e.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
+
+
     // Triggers when passing an empty body request payload or malformed unreadable JSON syntax format
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleUnreadableJson(HttpMessageNotReadableException e) {

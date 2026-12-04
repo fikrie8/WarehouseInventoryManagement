@@ -94,12 +94,19 @@ public class InboundService {
             /*
                 For existing database records that you looked up using a repository, simply use your .set() methods inside a @Transactional block.
                 Hibernate handles the persistence lifecycle completely.
+                What it mean for this case, I don't need to set the Inventory. It will be automatically updated when Inbound is updated.
                 It's called Automatic Dirty Checking when using @Transactional
             */
             inventory.setQuantity(inventory.getQuantity() + inboundRegistered.getQuantity());
             requestRespondInbound.setStatusCode(200);
             requestRespondInbound.setListOfInbound(List.of(inbound));
             requestRespondInbound.setMessage("Inbound has been registered successfully");
+        } else {
+            throw new IllegalArgumentException(
+                    "Location mismatched, SKU : '" + inventory.getSku()
+                    + "' is assigned to '" + inventory.getLocation()
+                    + "', you just set to '" + inboundRegistrationRequest.getLocation() + "'."
+            );
         }
 
         return requestRespondInbound;
