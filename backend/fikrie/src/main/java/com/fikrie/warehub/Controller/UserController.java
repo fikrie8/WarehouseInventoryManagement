@@ -1,0 +1,35 @@
+package com.fikrie.warehub.Controller;
+
+import com.fikrie.warehub.DataTransferObject.RequestRespondUser;
+import com.fikrie.warehub.Service.UserService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@Slf4j
+@RequestMapping("/user")
+@RequiredArgsConstructor
+public class UserController {
+
+    private final UserService userService;
+
+    @GetMapping("/get-user-info/{requestUsername}")
+    @PreAuthorize("#requestUsername == authentication.principal.username or hasAnyAuthority('MANAGER', 'ADMIN')")
+    public ResponseEntity<RequestRespondUser> getUserInfo(@PathVariable(required = true) String requestUsername) {
+        return ResponseEntity.ok(userService.getUserProfile(requestUsername));
+    }
+
+    @PutMapping("/reset-password")
+    public ResponseEntity<RequestRespondUser> resetPassword(@RequestBody RequestRespondUser requestRespondUser) {
+        return ResponseEntity.ok(userService.resetPassword(requestRespondUser));
+    }
+
+    @PutMapping("/update-user")
+    public ResponseEntity<RequestRespondUser> updateUser(@RequestBody RequestRespondUser requestUpdateUser) {
+        return ResponseEntity.ok(userService.updateUser(requestUpdateUser.getUsername(), requestUpdateUser.getUser()));
+    }
+
+}
