@@ -42,6 +42,9 @@ public class InventoryService {
 
     public RequestRespondInventory singleRegister(RequestRespondInventory inventoryRegistrationRequest) {
         RequestRespondInventory requestRespondInventory = new RequestRespondInventory();
+        if( inventoryRegistrationRequest.getQuantity() < 0) {
+            throw new DataIntegrityViolationException("singleRegister failed: quantity cannot be less than 0");
+        }
         Inventory inventory = new Inventory();
         inventory.setCategory(inventoryRegistrationRequest.getCategory());
         inventory.setSku(inventoryRegistrationRequest.getSku());
@@ -130,15 +133,13 @@ public class InventoryService {
     @Transactional
     public RequestRespondInventory updateInventory(String sku, Inventory requestUpdateInventory) {
         RequestRespondInventory requestRespondInventory = new RequestRespondInventory();
-
-            Inventory inventoryInDb = inventoryRepo.findBySku(sku)
-                    .orElseThrow(() -> new ResourceNotFoundException("updateInventory failed: Inventory not found by SKU: " + sku));
-
-            Inventory updatedinventory = getInventoryFields(requestUpdateInventory, inventoryInDb);
-            Inventory savedInventory = inventoryRepo.save(updatedinventory);
-            requestRespondInventory.setInventory(savedInventory);
-            requestRespondInventory.setStatusCode(200);
-            requestRespondInventory.setMessage("Inventory updated successfully");
+        Inventory inventoryInDb = inventoryRepo.findAndLockBySku(sku)
+                .orElseThrow(() -> new ResourceNotFoundException("updateInventory failed: Inventory not found by SKU: " + sku));
+        Inventory updatedinventory = getInventoryFields(requestUpdateInventory, inventoryInDb);
+        Inventory savedInventory = inventoryRepo.save(updatedinventory);
+        requestRespondInventory.setInventory(savedInventory);
+        requestRespondInventory.setStatusCode(200);
+        requestRespondInventory.setMessage("Inventory updated successfully");
 
         return requestRespondInventory;
     }
@@ -146,9 +147,9 @@ public class InventoryService {
     @Transactional
     public RequestRespondInventory deleteInventory(Integer requestInventoryById) {
         RequestRespondInventory requestRespondInventory = new RequestRespondInventory();
-        Inventory inventory = inventoryRepo.findById(requestInventoryById)
+        Inventory inventory = inventoryRepo.findAndLockById(requestInventoryById)
                 .orElseThrow(() -> new ResourceNotFoundException("deleteInventory failed: Inventory not found by Id: " + requestInventoryById));
-        inventoryRepo.deleteById(requestInventoryById);
+        inventoryRepo.delete(inventory);
         requestRespondInventory.setStatusCode(200);
         requestRespondInventory.setMessage("Inventory successfully deleted");
 
@@ -182,6 +183,9 @@ public class InventoryService {
             inventory.setLocation(requestUpdateInventory.getLocation());
         }
         if(Objects.nonNull(requestUpdateInventory.getQuantity())) {
+            if(requestUpdateInventory.getQuantity() < 0){
+                throw new DataIntegrityViolationException("getInventory failed: Inventory quantity cannot be less than 0");
+            }
             inventory.setQuantity(requestUpdateInventory.getQuantity());
         }
         if(Objects.nonNull(requestUpdateInventory.getSupplier()) && !requestUpdateInventory.getSupplier().isEmpty()) {

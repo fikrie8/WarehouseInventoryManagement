@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import java.util.Date;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 
 @Service
 @Slf4j
@@ -69,15 +70,14 @@ public class InboundService {
     @Transactional
     public RequestRespondInbound registerInbound(RequestRespondInbound inboundRegistrationRequest) {
         RequestRespondInbound requestRespondInbound = new RequestRespondInbound();
-        Inventory inventory = inventoryRepo.findBySku(inboundRegistrationRequest.getProductSku())
+        Inventory inventory = inventoryRepo.findAndLockBySku(inboundRegistrationRequest.getProductSku())
                 .orElseThrow(() -> new ResourceNotFoundException("registerInbound failed: Inbound not found by Sku: " + inboundRegistrationRequest.getProductSku()));
         if(inventory.getLocation().equalsIgnoreCase(inboundRegistrationRequest.getLocation())) {
             Inbound inbound = new Inbound();
             if(Objects.nonNull(inboundRegistrationRequest.getReference()) && !inboundRegistrationRequest.getReference().isEmpty()) {
                 inbound.setReference(inboundRegistrationRequest.getReference());
             } else {
-                long nextId = inboundRepo.count() + 1;
-                String referenceTicket = String.format("INBOUND%04d",nextId);
+                String referenceTicket = "INBOUND-" + System.currentTimeMillis() + "-" + UUID.randomUUID().toString().toUpperCase().substring(0,8);
                 inbound.setReference(referenceTicket);
             }
             if(Objects.nonNull(inboundRegistrationRequest.getDateReceived())) {
@@ -118,14 +118,25 @@ public class InboundService {
         if(requestUpdateInbound.getQuantity() < 0){
             throw new DataIntegrityViolationException("updateInbound failed: Quantity must be more than 0");
         }
-        Inbound oldInbound = inboundRepo.findById(inboundId).
+        Inbound inbound = inboundRepo.findById(inboundId).
                 orElseThrow(() -> new ResourceNotFoundException("updateInbound failed: Inbound not found by Id : " + inboundId));
-        Inventory inventory = inventoryRepo.findBySku(requestUpdateInbound.getProductSku())
-                .orElseThrow(() -> new ResourceNotFoundException("updateInbound failed: Inventory not found by Sku: " + requestUpdateInbound.getProductSku()));
-        inventory.setQuantity(inventory.getQuantity() - oldInbound.getQuantity());
-        Inbound inbound = getInboundFields(requestUpdateInbound, oldInbound);
-        Inbound updateInbound = inboundRepo.save(inbound);
-        inventory.setQuantity(inventory.getQuantity() + inbound.getQuantity());
+        Inventory oldInventory = inventoryRepo.findAndLockById(inbound.getInventory().getId())
+                .orElseThrow(() -> new ResourceNotFoundException("updateInbound failed: Original inventory not found"));
+        if(oldInventory.getQuantity() < inbound.getQuantity()) {
+            throw new DataIntegrityViolationException("updateInbound failed: Cannot reduce inbound quantity below already shipped stock");
+        }
+        oldInventory.setQuantity(oldInventory.getQuantity() - inbound.getQuantity());
+        Inventory targetInventory = oldInventory;
+        //This logic is for locking the 2nd product SKU if the 2nd SKU is different than the 1st SKU
+        if(Objects.nonNull(requestUpdateInbound.getProductSku())
+        && !requestUpdateInbound.getProductSku().isEmpty()
+        && !requestUpdateInbound.getProductSku().equals(oldInventory.getSku())) {
+            targetInventory = inventoryRepo.findAndLockBySku(requestUpdateInbound.getProductSku())
+                    .orElseThrow(() -> new ResourceNotFoundException("updateInbound failed: Inventory not found by SKU: " + requestUpdateInbound.getProductSku()));
+        }
+        inbound = getInboundFields(requestUpdateInbound, inbound, targetInventory);
+        targetInventory.setQuantity(targetInventory.getQuantity() + requestUpdateInbound.getQuantity());
+        inboundRepo.save(inbound);
         requestRespondInbound.setStatusCode(200);
         requestRespondInbound.setMessage("Inbound updated successfully");
 
@@ -137,8 +148,12 @@ public class InboundService {
         RequestRespondInbound requestRespondInbound = new RequestRespondInbound();
         Inbound inbound = inboundRepo.findById(requestInboundById)
                 .orElseThrow(() -> new ResourceNotFoundException("deleteInbound failed: Inbound not be found by Id: " + requestInboundById));
-        Inventory inventory = inbound.getInventory();
+        Inventory inventory = inventoryRepo.findAndLockById(inbound.getInventory().getId())
+                .orElseThrow(() -> new ResourceNotFoundException("deleteInbound failed: Inventory not found by Inventory Id: " + inbound.getInventory().getId()));
         int inboundQuantity = inbound.getQuantity();
+        if(inventory.getQuantity() < inboundQuantity) {
+            throw new DataIntegrityViolationException("deleteInbound failed: Cannot delete inbound because inbound quantity exceed the inventory quantity");
+        }
         inboundRepo.deleteById(requestInboundById);
         inventory.setQuantity(inventory.getQuantity() - inboundQuantity);
         requestRespondInbound.setStatusCode(200);
@@ -147,16 +162,14 @@ public class InboundService {
         return requestRespondInbound;
     }
 
-    private Inbound getInboundFields(RequestRespondInbound requestUpdateInbound, Inbound inbound) {
+    private Inbound getInboundFields(RequestRespondInbound requestUpdateInbound, Inbound inbound, Inventory inventory) {
         if(Objects.nonNull(requestUpdateInbound.getReference()) && !requestUpdateInbound.getReference().isEmpty()) {
             inbound.setReference(requestUpdateInbound.getReference());
         }
         if(Objects.nonNull(requestUpdateInbound.getDateReceived())) {
             inbound.setDateReceived(requestUpdateInbound.getDateReceived());
         }
-        if(Objects.nonNull(requestUpdateInbound.getProductSku())) {
-            Inventory inventory = inventoryRepo.findBySku(requestUpdateInbound.getProductSku())
-                    .orElseThrow(() -> new ResourceNotFoundException("getInbound failed: Inbound not found by Sku: " + requestUpdateInbound.getProductSku()));
+        if(Objects.nonNull(inventory.getSku())) {
             inbound.setInventory(inventory);
         }
         if(Objects.nonNull(requestUpdateInbound.getQuantity())) {

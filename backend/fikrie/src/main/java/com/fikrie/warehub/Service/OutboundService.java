@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import java.util.Date;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 
 @Service
 @Slf4j
@@ -70,19 +71,18 @@ public class OutboundService {
     public RequestRespondOutbound registerOutbound(RequestRespondOutbound outboundRegistrationRequest) {
         RequestRespondOutbound requestRespondOutbound = new RequestRespondOutbound();
         if(outboundRegistrationRequest.getQuantity() <= 0) {
-            throw new DataIntegrityViolationException("RegisterOutbound failed: Outbound quantity cannot be lower than or equal to 0");
+            throw new DataIntegrityViolationException("registerOutbound failed: Outbound quantity cannot be lower than or equal to 0");
         }
-        Inventory inventory = inventoryRepo.findBySku(outboundRegistrationRequest.getProductSku())
-                .orElseThrow(() -> new ResourceNotFoundException("RegisterOutBound failed: Inventory not found by Sku: " + outboundRegistrationRequest.getProductSku()));
+        Inventory inventory = inventoryRepo.findAndLockBySku(outboundRegistrationRequest.getProductSku())
+                .orElseThrow(() -> new ResourceNotFoundException("registerOutBound failed: Inventory not found by Sku: " + outboundRegistrationRequest.getProductSku()));
         if(inventory.getQuantity() < outboundRegistrationRequest.getQuantity()) {
-            throw new DataIntegrityViolationException("RegisterOutbound failed: Insufficient stock available in inventory");
+            throw new DataIntegrityViolationException("registerOutbound failed: Insufficient stock available in inventory");
         }
         Outbound outbound = new Outbound();
         if(Objects.nonNull(outboundRegistrationRequest.getReference()) && !outboundRegistrationRequest.getReference().isEmpty()) {
             outbound.setReference(outboundRegistrationRequest.getReference());
         } else {
-            long nextId = outboundRepo.count() + 1;
-            String referenceTicket = String.format("OUTBOUND%04d",nextId);
+            String referenceTicket = "OUTBOUND-" + System.currentTimeMillis() + "-" + UUID.randomUUID().toString().toUpperCase().substring(0,8);
             outbound.setReference(referenceTicket);
         }
         if(Objects.nonNull(outboundRegistrationRequest.getDateShipped())) {
@@ -108,14 +108,21 @@ public class OutboundService {
         if(requestUpdateOutbound.getQuantity() <= 0) {
             throw new DataIntegrityViolationException("updateOutbound failed: Outbound quantity cannot be lower than or equals to 0");
         }
-        Outbound oldOutbound = outboundRepo.findById(outboundId)
+        Outbound outbound = outboundRepo.findById(outboundId)
                 .orElseThrow(() -> new ResourceNotFoundException("updateOutbound failed: Outbound not found by Id: " + outboundId));
-        Inventory oldInventory = oldOutbound.getInventory();
-        oldInventory.setQuantity(oldInventory.getQuantity() + oldOutbound.getQuantity());
-        Outbound updatedOutbound = getOutboundFields(requestUpdateOutbound, oldOutbound);
-        Outbound updateOutbound = outboundRepo.save(updatedOutbound);
-        Inventory newInventory = updatedOutbound.getInventory();
-        newInventory.setQuantity(newInventory.getQuantity() - updateOutbound.getQuantity());
+        Inventory oldInventory = inventoryRepo.findAndLockById(outbound.getInventory().getId())
+                .orElseThrow(() -> new ResourceNotFoundException("updateOutbound failed: Original inventory not found"));
+        oldInventory.setQuantity(oldInventory.getQuantity() + outbound.getQuantity());
+        Inventory targetInventory = oldInventory;
+        if(Objects.nonNull(requestUpdateOutbound.getProductSku())
+                && !requestUpdateOutbound.getProductSku().isEmpty()
+                && !requestUpdateOutbound.getProductSku().equals(oldInventory.getSku())) {
+            targetInventory = inventoryRepo.findAndLockBySku(requestUpdateOutbound.getProductSku())
+                    .orElseThrow(() -> new ResourceNotFoundException("updateOutbound failed: Inventory not found by SKU: " + requestUpdateOutbound.getProductSku()));
+        }
+        outbound = getOutboundFields(requestUpdateOutbound, outbound, targetInventory);
+        outboundRepo.save(outbound);
+        targetInventory.setQuantity(targetInventory.getQuantity() - outbound.getQuantity());
         requestRespondOutbound.setStatusCode(200);
         requestRespondOutbound.setMessage("Outbound updated successfully");
 
@@ -126,8 +133,9 @@ public class OutboundService {
     public RequestRespondOutbound deleteOutbound(Long requestOutboundById) {
         RequestRespondOutbound requestRespondOutbound = new RequestRespondOutbound();
         Outbound outbound = outboundRepo.findById(requestOutboundById)
-                .orElseThrow(() -> new ResourceNotFoundException("DeleteOutbound failed: Outbound not found by Id: " + requestOutboundById));
-        Inventory inventory = outbound.getInventory();
+                .orElseThrow(() -> new ResourceNotFoundException("deleteOutbound failed: Outbound not found by Id: " + requestOutboundById));
+        Inventory inventory = inventoryRepo.findAndLockById(outbound.getInventory().getId())
+                .orElseThrow(() -> new ResourceNotFoundException(("deleteOutbound failed: Inventory not found from id")));
         int outboundQuantity = outbound.getQuantity();
         outboundRepo.deleteById(requestOutboundById);
         inventory.setQuantity(inventory.getQuantity() + outboundQuantity);
@@ -137,16 +145,14 @@ public class OutboundService {
         return requestRespondOutbound;
     }
 
-    private Outbound getOutboundFields(RequestRespondOutbound requestUpdateOutbound, Outbound outbound) {
+    private Outbound getOutboundFields(RequestRespondOutbound requestUpdateOutbound, Outbound outbound, Inventory inventory) {
         if (Objects.nonNull(requestUpdateOutbound.getReference()) && !requestUpdateOutbound.getReference().isEmpty()) {
             outbound.setReference(requestUpdateOutbound.getReference());
         }
         if (Objects.nonNull(requestUpdateOutbound.getDateShipped())) {
             outbound.setDateShipped(requestUpdateOutbound.getDateShipped());
         }
-        if (Objects.nonNull(requestUpdateOutbound.getProductSku()) && !requestUpdateOutbound.getProductSku().isEmpty()) {
-            Inventory inventory = inventoryRepo.findBySku(requestUpdateOutbound.getProductSku())
-                    .orElseThrow(() -> new ResourceNotFoundException("getOutbound failed: Inventory not found by Sku: " + requestUpdateOutbound.getProductSku()));
+        if (Objects.nonNull(inventory.getSku())) {
             outbound.setInventory(inventory);
         }
         if (requestUpdateOutbound.getQuantity() > 0) {
