@@ -19,6 +19,11 @@ import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRe
 import org.springframework.http.*;
 
 import java.util.Date;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -51,6 +56,9 @@ public class InboundDataModificationTest {
     @Autowired
     private OutboundRepo outboundRepo;
 
+    private String managerToken;
+    private Inventory savedInventory;
+
     /*I need to delete in these order since inbound and outbound is connected with inventory.
     To be able to delete inventory table, I need to clear all the table related to it.
      */
@@ -60,17 +68,13 @@ public class InboundDataModificationTest {
         inboundRepo.deleteAll();
         outboundRepo.deleteAll();
         inventoryRepo.deleteAll();
-    }
-
-    @Test
-    @DisplayName("End-to-End PUT Inbound: Should successfully update inbound records with real model relations")
-    void updateInboundPayloadPersistsInDb() throws Exception {
         Users manager = new Users();
+
         manager.setUsername("JohnManager");
         manager.setEmail("manager@example.com");
         manager.setRole("MANAGER");
         userRepo.save(manager);
-        String realToken = jwtService.generateToken("JohnManager");
+        this.managerToken = jwtService.generateToken("JohnManager");
         Inventory item = new Inventory();
         item.setName("Camera");
         item.setSku("PWD11007890AP01");
@@ -78,7 +82,13 @@ public class InboundDataModificationTest {
         item.setCategory("Equipment");
         item.setSupplier("Samsung");
         item.setQuantity(100);
-        Inventory savedInventory = inventoryRepo.save(item);
+        this.savedInventory = inventoryRepo.save(item);
+    }
+
+    @Test
+    @DisplayName("End-to-End PUT Inbound: Should successfully update inbound records with real model relations")
+    void updateInboundPayloadPersistsInDb() throws Exception {
+
         Inbound existingInbound = new Inbound();
         existingInbound.setReference("REF-2026-001");
         existingInbound.setDateReceived(new Date());
@@ -95,7 +105,7 @@ public class InboundDataModificationTest {
         requestPayload.setLocation("Store B");
         requestPayload.setRemarks("Bulk shipment update");
         HttpHeaders headers = new HttpHeaders();
-        headers.setBearerAuth(realToken);
+        headers.setBearerAuth(managerToken);
         headers.setContentType(MediaType.APPLICATION_JSON);
         HttpEntity<RequestRespondInbound> requestEntity = new HttpEntity<>(requestPayload, headers);
         ResponseEntity<RequestRespondInbound> response = restTemplate.exchange(
@@ -116,5 +126,62 @@ public class InboundDataModificationTest {
         Inventory verifiedInventory = inventoryRepo.findBySku(verifiedRecord.getInventory().getSku())
                 .orElseThrow(() -> new AssertionError("Inventory record was missing from database"));
         assertThat(verifiedInventory.getQuantity()).isEqualTo(550);
+    }
+
+    @Test
+    @DisplayName("Concurrency Test: Should prevent overselling and duplicate references when 10 inbound requests hit simultaneously")
+    void concurrentInboundRequestsPreventOverlapping() throws InterruptedException {
+        int threadCount = 10;
+        int orderQuantity = 150;
+        ExecutorService executor = Executors.newFixedThreadPool(threadCount);
+        CountDownLatch startLatch = new CountDownLatch(1);
+        CountDownLatch doneLatch = new CountDownLatch(threadCount);
+        AtomicInteger successCount = new AtomicInteger(0);
+        AtomicInteger conflictCount = new AtomicInteger(0);
+        AtomicInteger otherErrorCount = new AtomicInteger(0);
+        for (int i = 0; i < threadCount; i++) {
+            executor.submit(() -> {
+                try {
+                    startLatch.await();
+                    RequestRespondInbound requestPayload = new RequestRespondInbound();
+                    requestPayload.setProductSku("PWD11007890AP01");
+                    requestPayload.setQuantity(orderQuantity);
+                    requestPayload.setLocation("Store A");
+                    HttpHeaders headers = new HttpHeaders();
+                    headers.setBearerAuth(managerToken);
+                    headers.setContentType(MediaType.APPLICATION_JSON);
+                    ResponseEntity<RequestRespondInbound> response = restTemplate.exchange(
+                            "/inbound/register",
+                            HttpMethod.POST,
+                            new HttpEntity<>(requestPayload, headers),
+                            RequestRespondInbound.class
+                    );
+
+                    if (response.getStatusCode() == HttpStatus.OK) {
+                        successCount.incrementAndGet();
+                    } else if (response.getStatusCode() == HttpStatus.CONFLICT) {
+                        conflictCount.incrementAndGet();
+                    } else {
+                        otherErrorCount.incrementAndGet();
+                    }
+                } catch (Exception e) {
+                    otherErrorCount.incrementAndGet();
+                } finally {
+                    doneLatch.countDown();
+                }
+            });
+        }
+        startLatch.countDown();
+        boolean finished = doneLatch.await(15, TimeUnit.SECONDS);
+        executor.shutdown();
+
+        assertThat(finished).isTrue();
+        assertThat(otherErrorCount.get()).isZero();
+        assertThat(successCount.get()).isEqualTo(10);
+        assertThat(conflictCount.get()).isEqualTo(0);
+        assertThat(inboundRepo.count()).isEqualTo(10);
+        Inventory finalInventory = inventoryRepo.findBySku("PWD11007890AP01")
+                .orElseThrow(() -> new AssertionError("Inventory record missing from DB"));
+        assertThat(finalInventory.getQuantity()).isEqualTo(1600);
     }
 }

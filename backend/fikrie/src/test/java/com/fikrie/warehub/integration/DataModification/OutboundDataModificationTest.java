@@ -19,6 +19,11 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.*;
 
 import java.util.Date;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -133,11 +138,11 @@ public class OutboundDataModificationTest {
         HttpHeaders headers = new HttpHeaders();
         headers.setBearerAuth(managerToken);
         headers.setContentType(MediaType.APPLICATION_JSON);
-        ResponseEntity<String> response = restTemplate.exchange(
+        ResponseEntity<RequestRespondOutbound> response = restTemplate.exchange(
                 "/outbound/register",
                 HttpMethod.POST,
                 new HttpEntity<>(requestPayload, headers),
-                String.class
+                RequestRespondOutbound.class
         );
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
@@ -145,5 +150,62 @@ public class OutboundDataModificationTest {
         Inventory untouchedInventory = inventoryRepo.findBySku("PWD11007890AP01")
                 .orElseThrow(() -> new AssertionError("Inventory record missing from DB"));
         assertThat(untouchedInventory.getQuantity()).isEqualTo(1000);
+    }
+
+    @Test
+    @DisplayName("Concurrency Test: Should prevent overselling and duplicate references when 10 outbound requests hit simultaneously")
+    void concurrentOutboundRequestsPreventOverselling() throws InterruptedException {
+        int threadCount = 10;
+        int orderQuantity = 150;
+        ExecutorService executor = Executors.newFixedThreadPool(threadCount);
+        CountDownLatch startLatch = new CountDownLatch(1);
+        CountDownLatch doneLatch = new CountDownLatch(threadCount);
+        AtomicInteger successCount = new AtomicInteger(0);
+        AtomicInteger conflictCount = new AtomicInteger(0);
+        AtomicInteger otherErrorCount = new AtomicInteger(0);
+        for (int i = 0; i < threadCount; i++) {
+            executor.submit(() -> {
+                try {
+                    startLatch.await();
+                    RequestRespondOutbound requestPayload = new RequestRespondOutbound();
+                    requestPayload.setProductSku("PWD11007890AP01");
+                    requestPayload.setQuantity(orderQuantity);
+                    requestPayload.setDestination("Store B");
+                    HttpHeaders headers = new HttpHeaders();
+                    headers.setBearerAuth(managerToken);
+                    headers.setContentType(MediaType.APPLICATION_JSON);
+                    ResponseEntity<RequestRespondOutbound> response = restTemplate.exchange(
+                            "/outbound/register",
+                            HttpMethod.POST,
+                            new HttpEntity<>(requestPayload, headers),
+                            RequestRespondOutbound.class
+                    );
+
+                    if (response.getStatusCode() == HttpStatus.OK) {
+                        successCount.incrementAndGet();
+                    } else if (response.getStatusCode() == HttpStatus.CONFLICT) {
+                        conflictCount.incrementAndGet();
+                    } else {
+                        otherErrorCount.incrementAndGet();
+                    }
+                } catch (Exception e) {
+                    otherErrorCount.incrementAndGet();
+                } finally {
+                    doneLatch.countDown();
+                }
+            });
+        }
+        startLatch.countDown();
+        boolean finished = doneLatch.await(15, TimeUnit.SECONDS);
+        executor.shutdown();
+
+        assertThat(finished).isTrue();
+        assertThat(otherErrorCount.get()).isZero();
+        assertThat(successCount.get()).isEqualTo(6);
+        assertThat(conflictCount.get()).isEqualTo(4);
+        assertThat(outboundRepo.count()).isEqualTo(6);
+        Inventory finalInventory = inventoryRepo.findBySku("PWD11007890AP01")
+                .orElseThrow(() -> new AssertionError("Inventory record missing from DB"));
+        assertThat(finalInventory.getQuantity()).isEqualTo(100);
     }
 }
