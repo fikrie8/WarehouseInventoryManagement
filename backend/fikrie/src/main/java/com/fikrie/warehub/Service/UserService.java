@@ -32,6 +32,7 @@ public class UserService {
         user.setUsername(userRegistrationRequest.getUsername());
         user.setPassword(encoder.encode(userRegistrationRequest.getPassword()));
         user.setRole(userRegistrationRequest.getRole());
+        user.setDepartment(userRegistrationRequest.getDepartment());
         user.setEmail(userRegistrationRequest.getEmail());
         Users userRegistered = userRepo.save(user);
 
