@@ -3,6 +3,7 @@ package com.fikrie.warehub.Exception;
 import com.fikrie.warehub.DataTransferObject.ErrorResponse;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -101,6 +102,16 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
     }
 
+    // Triggers for handling Pessimistic Lock Timeouts (409 Conflict or 503 Service Unavailable)
+    @ExceptionHandler(PessimisticLockingFailureException.class)
+    public ResponseEntity<ErrorResponse> handleLockTimeout(PessimisticLockingFailureException e) {
+        ErrorResponse response = new ErrorResponse();
+        response.setStatusCode(HttpStatus.CONFLICT.value());
+        response.setError("Conflict");
+        response.setMessage("Resource is currently being updated by another user. Please try again.");
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+    }
+
     // =========================================================================
     // 3. CLIENT WEB REQUEST MALFORMATIONS (SPRING MVC FRAMEWORK)
     // =========================================================================
@@ -173,5 +184,14 @@ public class GlobalExceptionHandler {
         response.setError("Internal Server Error");
         response.setMessage("An unexpected system exception occurred: " + e.getMessage());
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
+    }
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleResourceNotFound(ResourceNotFoundException e) {
+        ErrorResponse response = new ErrorResponse();
+        response.setStatusCode(HttpStatus.NOT_FOUND.value());
+        response.setError("Not Found");
+        response.setMessage(e.getMessage());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
     }
 }
