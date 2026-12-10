@@ -1,8 +1,8 @@
 package com.fikrie.warehub.slice.AuthorizationAndSecurity;
 
-import com.fikrie.warehub.Config.JwtFilter;
-import com.fikrie.warehub.Service.JwtService;
-import com.fikrie.warehub.Service.MyUserDetailService;
+import com.fikrie.warehub.config.JwtFilter;
+import com.fikrie.warehub.service.JwtService;
+import com.fikrie.warehub.service.MyUserDetailService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.BeforeEach;

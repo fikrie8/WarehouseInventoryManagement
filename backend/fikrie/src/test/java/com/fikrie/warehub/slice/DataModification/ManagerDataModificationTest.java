@@ -1,10 +1,10 @@
 package com.fikrie.warehub.slice.DataModification;
 
-import com.fikrie.warehub.Config.JwtFilter;
-import com.fikrie.warehub.Config.SecurityConfig;
-import com.fikrie.warehub.Controller.ManagerController; // 1. TARGET THE RIGHT CONTROLLER
-import com.fikrie.warehub.DataTransferObject.RequestRespondUser;
-import com.fikrie.warehub.Service.UserService;
+import com.fikrie.warehub.config.JwtFilter;
+import com.fikrie.warehub.config.SecurityConfig;
+import com.fikrie.warehub.controller.ManagerController; // 1. TARGET THE RIGHT CONTROLLER
+import com.fikrie.warehub.datatransferobject.RequestRespondUser;
+import com.fikrie.warehub.service.UserService;
 import com.fikrie.warehub.slice.AuthorizationAndSecurity.AuthorizationTest;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.FilterChain;

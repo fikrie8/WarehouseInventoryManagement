@@ -1,11 +1,11 @@
 package com.fikrie.warehub.slice.DataModification;
 
-import com.fikrie.warehub.Config.SecurityConfig;
-import com.fikrie.warehub.Controller.UserController;
-import com.fikrie.warehub.Config.JwtFilter;
-import com.fikrie.warehub.DataTransferObject.RequestRespondUser;
-import com.fikrie.warehub.Model.Users;
-import com.fikrie.warehub.Service.UserService;
+import com.fikrie.warehub.config.SecurityConfig;
+import com.fikrie.warehub.controller.UserController;
+import com.fikrie.warehub.config.JwtFilter;
+import com.fikrie.warehub.datatransferobject.RequestRespondUser;
+import com.fikrie.warehub.model.auth.Users;
+import com.fikrie.warehub.service.UserService;
 import com.fikrie.warehub.slice.AuthorizationAndSecurity.AuthorizationTest;
 import com.fasterxml.jackson.databind.ObjectMapper; // For Object-to-JSON conversion
 import org.junit.jupiter.api.BeforeEach;

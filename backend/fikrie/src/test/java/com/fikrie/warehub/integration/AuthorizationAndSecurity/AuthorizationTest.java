@@ -1,8 +1,8 @@
 package com.fikrie.warehub.integration.AuthorizationAndSecurity;
 
-import com.fikrie.warehub.Model.Users;
-import com.fikrie.warehub.Repository.UserRepo;
-import com.fikrie.warehub.Service.JwtService;
+import com.fikrie.warehub.model.auth.Users;
+import com.fikrie.warehub.repository.auth.UserRepo;
+import com.fikrie.warehub.service.JwtService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

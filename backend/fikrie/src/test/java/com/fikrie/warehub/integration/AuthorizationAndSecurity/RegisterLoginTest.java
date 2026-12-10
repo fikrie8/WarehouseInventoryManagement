@@ -1,7 +1,7 @@
 package com.fikrie.warehub.integration.AuthorizationAndSecurity;
 
-import com.fikrie.warehub.DataTransferObject.RequestRespondUser;
-import com.fikrie.warehub.Repository.UserRepo;
+import com.fikrie.warehub.datatransferobject.RequestRespondUser;
+import com.fikrie.warehub.repository.auth.UserRepo;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

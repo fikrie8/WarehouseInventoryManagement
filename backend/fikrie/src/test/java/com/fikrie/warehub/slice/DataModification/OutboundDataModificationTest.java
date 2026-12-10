@@ -1,11 +1,11 @@
 package com.fikrie.warehub.slice.DataModification;
 
-import com.fikrie.warehub.Config.JwtFilter;
-import com.fikrie.warehub.Config.SecurityConfig;
-import com.fikrie.warehub.Controller.OutboundController;
-import com.fikrie.warehub.DataTransferObject.RequestRespondOutbound;
-import com.fikrie.warehub.Service.MyUserDetailService;
-import com.fikrie.warehub.Service.OutboundService;
+import com.fikrie.warehub.config.JwtFilter;
+import com.fikrie.warehub.config.SecurityConfig;
+import com.fikrie.warehub.controller.OutboundController;
+import com.fikrie.warehub.datatransferobject.RequestRespondOutbound;
+import com.fikrie.warehub.service.MyUserDetailService;
+import com.fikrie.warehub.service.OutboundService;
 import com.fikrie.warehub.slice.AuthorizationAndSecurity.AuthorizationTest;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.FilterChain;

@@ -1,14 +1,14 @@
 package com.fikrie.warehub.slice.AuthorizationAndSecurity;
 
-import com.fikrie.warehub.Config.JwtFilter;
-import com.fikrie.warehub.Config.SecurityConfig;
-import com.fikrie.warehub.Model.Users;
-import com.fikrie.warehub.Repository.UserRepo;
-import com.fikrie.warehub.Service.JwtService;
-import com.fikrie.warehub.Controller.UserRegisterLoginController;
-import com.fikrie.warehub.DataTransferObject.RequestRespondUser;
-import com.fikrie.warehub.Service.MyUserDetailService;
-import com.fikrie.warehub.Service.UserService;
+import com.fikrie.warehub.config.JwtFilter;
+import com.fikrie.warehub.config.SecurityConfig;
+import com.fikrie.warehub.model.auth.Users;
+import com.fikrie.warehub.repository.auth.UserRepo;
+import com.fikrie.warehub.service.JwtService;
+import com.fikrie.warehub.controller.UserRegisterLoginController;
+import com.fikrie.warehub.datatransferobject.RequestRespondUser;
+import com.fikrie.warehub.service.MyUserDetailService;
+import com.fikrie.warehub.service.UserService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

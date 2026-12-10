@@ -1,12 +1,12 @@
 package com.fikrie.warehub.slice.AuthorizationAndSecurity;
 
-import com.fikrie.warehub.Controller.*;
-import com.fikrie.warehub.Config.SecurityConfig;
-import com.fikrie.warehub.Config.JwtFilter;
-import com.fikrie.warehub.Service.InboundService;
-import com.fikrie.warehub.Service.InventoryService;
-import com.fikrie.warehub.Service.OutboundService;
-import com.fikrie.warehub.Service.UserService;
+import com.fikrie.warehub.controller.*;
+import com.fikrie.warehub.config.SecurityConfig;
+import com.fikrie.warehub.config.JwtFilter;
+import com.fikrie.warehub.service.InboundService;
+import com.fikrie.warehub.service.InventoryService;
+import com.fikrie.warehub.service.OutboundService;
+import com.fikrie.warehub.service.UserService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;

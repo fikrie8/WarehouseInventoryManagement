@@ -1,14 +1,14 @@
 package com.fikrie.warehub.integration.DataModification;
 
-import com.fikrie.warehub.DataTransferObject.RequestRespondOutbound;
-import com.fikrie.warehub.Model.Inventory;
-import com.fikrie.warehub.Model.Outbound;
-import com.fikrie.warehub.Model.Users;
-import com.fikrie.warehub.Repository.InboundRepo;
-import com.fikrie.warehub.Repository.InventoryRepo;
-import com.fikrie.warehub.Repository.OutboundRepo;
-import com.fikrie.warehub.Repository.UserRepo;
-import com.fikrie.warehub.Service.JwtService;
+import com.fikrie.warehub.datatransferobject.RequestRespondOutbound;
+import com.fikrie.warehub.model.warehouse.Inventory;
+import com.fikrie.warehub.model.warehouse.Outbound;
+import com.fikrie.warehub.model.auth.Users;
+import com.fikrie.warehub.repository.warehouse.InboundRepo;
+import com.fikrie.warehub.repository.warehouse.InventoryRepo;
+import com.fikrie.warehub.repository.warehouse.OutboundRepo;
+import com.fikrie.warehub.repository.auth.UserRepo;
+import com.fikrie.warehub.service.JwtService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
