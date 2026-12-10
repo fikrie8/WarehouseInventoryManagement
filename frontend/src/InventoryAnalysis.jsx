@@ -8,18 +8,23 @@ const InventoryAnalysis = () => {
     // 1. Sub-tab state: 'DAILY' | 'INBOUND' | 'OUTBOUND'
     const [activeSubTab, setActiveSubTab] = useState('DAILY');
 
-    // 2. Daily Report state (defaults to today's YYYY-MM-DD)
+    // 2. Date Helpers
     const todayStr = new Date().toLocaleDateString('en-CA');
+    const thirtyDaysAgoDate = new Date();
+    thirtyDaysAgoDate.setDate(thirtyDaysAgoDate.getDate() - 30);
+    const defaultStartDate = thirtyDaysAgoDate.toLocaleDateString('en-CA');
+    
+    // 3. Daily Report state (defaults to today's YYYY-MM-DD)
     const [selectedDate, setSelectedDate] = useState(todayStr);
     const [dailyData, setDailyData] = useState([]);
 
-    // 3. Inbound & Outbound Top Movers state
+    // 5. Inbound & Outbound Top Movers state
     const [limit, setLimit] = useState(5);
-    const [startDate, setStartDate] = useState('');
-    const [endDate, setEndDate] = useState('');
+    const [startDate, setStartDate] = useState(defaultStartDate);
+    const [endDate, setEndDate] = useState(todayStr);
     const [topData, setTopData] = useState([]);
 
-    // 4. UI & Client-Side Sorting state
+    // 6. UI & Client-Side Sorting state
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
@@ -54,6 +59,14 @@ const InventoryAnalysis = () => {
 
     // Fetch Top Inbound or Top Outbound Report
     const fetchTopMoversReport = async (type, customLimit = limit, customStart = startDate, customEnd = endDate) => {
+        if (!customStart || !customEnd) {
+            setError("Please select both a Start Date and End Date.");
+            return;
+        }
+        if (customStart > customEnd) {
+            setError("Start Date cannot be after End Date");
+            return;
+        }
         setLoading(true);
         setError('');
         setSortConfig({ key: null, direction: 'asc' });
@@ -61,16 +74,15 @@ const InventoryAnalysis = () => {
             const endpoint = type === 'INBOUND'
                 ? '/api/inventory/analysis/top-inbound'
                 : '/api/inventory/analysis/top-outbound';
-
-            const params = { limit: customLimit };
-            if (customStart) params.startDate = customStart;
-            if (customEnd) params.endDate = customEnd;
-
+            const params = { 
+                limit: customLimit,
+                startDate: customStart,
+                endDate: customEnd
+            };
             const response = await axios.get(endpoint, {
                 ...getAuthConfig(),
                 params
             });
-
             if (response.data?.statusCode === 200) {
                 const list = type === 'INBOUND'
                     ? response.data.topInboundReport
@@ -87,17 +99,24 @@ const InventoryAnalysis = () => {
     // Automatically re-fetch whenever sub-tab or Top 5/10/50 dropdown changes
     useEffect(() => {
         if (activeSubTab === 'DAILY') {
-            fetchDailyReport(selectedDate);
+            fetchDailyReport(selectedDate || todayStr);
         } else {
-            fetchTopMoversReport(activeSubTab, limit, startDate, endDate);
+            const validStart = startDate || defaultStartDate;
+            const validEnd = endDate || todayStr;
+            if (!startDate) {
+                setStartDate(validStart);
+            }
+            if (!endDate) {
+                setEndDate(validEnd);
+            }
+            fetchTopMoversReport(activeSubTab, limit, validStart, validEnd);
         }
     }, [activeSubTab, limit]);
 
         // --- FILTER HANDLERS ---
 
     // 1. When manager picks a different date on the Daily Report tab
-    const handleDailyDateChange = (e) => {
-        const newDate = e.target.value;
+    const handleDailyDateChange = (newDate) => {
         setSelectedDate(newDate);
         fetchDailyReport(newDate);
     };
@@ -114,11 +133,11 @@ const InventoryAnalysis = () => {
         fetchTopMoversReport(activeSubTab, limit, startDate, endDate);
     };
 
-    // 4. When manager clicks "All-Time" to clear date range filters
+    // 4. When manager clicks "Last 30 Days" to reset date range filters
     const handleResetRange = () => {
-        setStartDate('');
-        setEndDate('');
-        fetchTopMoversReport(activeSubTab, limit, '', '');
+        setStartDate(defaultStartDate);
+        setEndDate(todayStr);
+        fetchTopMoversReport(activeSubTab, limit, defaultStartDate, todayStr);
     };
 
     // --- CLIENT-SIDE COLUMN SORTING ---
@@ -204,7 +223,7 @@ const InventoryAnalysis = () => {
                                 className="form-control"
                                 style={{ width: 'auto' }}
                                 value={selectedDate}
-                                onChange={handleDailyDateChange}
+                                onChange={(e) => handleDailyDateChange(e.target.value || todayStr)}
                             />
                             {selectedDate !== todayStr && (
                                 <button
@@ -237,34 +256,39 @@ const InventoryAnalysis = () => {
                             </select>
                         </div>
                         <div className="col-md-3">
-                            <label className="form-label small fw-bold">Start Date (Optional)</label>
+                            <label className="form-label small fw-bold">Start Date</label>
                             <input
                                 type="date"
                                 className="form-control"
                                 value={startDate}
-                                onChange={(e) => setStartDate(e.target.value)}
+                                max={endDate || todayStr}
+                                required
+                                onChange={(e) => setStartDate(e.target.value || defaultStartDate)}
                             />
                         </div>
                         <div className="col-md-3">
-                            <label className="form-label small fw-bold">End Date (Optional)</label>
+                            <label className="form-label small fw-bold">End Date</label>
                             <input
                                 type="date"
                                 className="form-control"
                                 value={endDate}
-                                onChange={(e) => setEndDate(e.target.value)}
+                                min={startDate}
+                                max={todayStr}
+                                required
+                                onChange={(e) => setEndDate(e.target.value || todayStr)}
                             />
                         </div>
                         <div className="col-md-4 d-flex gap-2">
                             <button type="submit" className="btn btn-primary">
                                 Apply Date Range
                             </button>
-                            {(startDate || endDate) && (
+                            {(startDate !== defaultStartDate || endDate !==todayStr) && (
                                 <button
                                     type="button"
                                     className="btn btn-outline-secondary"
                                     onClick={handleResetRange}
                                 >
-                                    All-Time
+                                    Last 30 Days
                                 </button>
                             )}
                         </div>

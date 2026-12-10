@@ -75,6 +75,7 @@ public class InventoryAnalysisService {
 
     @Transactional(readOnly = true)
     public RequestRespondAnalysis getTopInboundReport(Date startDate, Date endDate, int limit) {
+        validateDateRange(startDate, endDate);
         int safeLimitForInbound = 5;
         if (ALLOWED_LIMITS.contains(limit)) {
             safeLimitForInbound = limit;
@@ -92,6 +93,7 @@ public class InventoryAnalysisService {
 
     @Transactional(readOnly = true)
     public RequestRespondAnalysis getTopOutboundReport(Date startDate, Date endDate, int limit) {
+        validateDateRange(startDate, endDate);
         int safeLimitForOutbound = 5;
         if (ALLOWED_LIMITS.contains(limit)) {
             safeLimitForOutbound = limit;
@@ -105,5 +107,14 @@ public class InventoryAnalysisService {
         response.setMessage("Top " + safeLimitForOutbound + " outbound items retrieved successfully");
         response.setTopOutboundReport(topOutbound);
         return response;
+    }
+
+    private void validateDateRange(Date startDate, Date endDate) {
+        if (startDate == null || endDate == null) {
+            throw new IllegalArgumentException("Both startDate and endDate are required");
+        }
+        if (startDate.after(endDate)) {
+            throw new IllegalArgumentException("startDate cannot be after endDate");
+        }
     }
 }
