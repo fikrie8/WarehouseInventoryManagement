@@ -27,14 +27,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest(
-        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = {
-                "app.jwt.secret-key=dGhpcy1pcy1hLXNlY3JldC1rZXktZm9yLXRlc3RpbmctYXV0aGVudGljYXRpb24taW50ZWdyYXRpb24=",
-                "ADMIN_EMAIL=admin@example.com",
-                "ADMIN_PASSWORD=adminPassword12345"
-        }
-)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureTestRestTemplate
 public class ReportAnalysisTest {
 
@@ -173,8 +166,9 @@ public class ReportAnalysisTest {
     void topInboundRankedByTransactionCount() {
         HttpHeaders headers = new HttpHeaders();
         headers.setBearerAuth(managerToken);
+        String url = String.format("/inventory/analysis/top-inbound?limit=5&startDate=%s&endDate=%s", todayStr, todayStr);
         ResponseEntity<RequestRespondAnalysis> response = restTemplate.exchange(
-                "/inventory/analysis/top-inbound?limit=5",
+                url,
                 HttpMethod.GET,
                 new HttpEntity<>(headers),
                 RequestRespondAnalysis.class
@@ -220,6 +214,41 @@ public class ReportAnalysisTest {
             }
         }
     }
+
+    @Test
+    @DisplayName("GET Top Inbound (Negative Case): Should return 400 Bad Request when startDate or endDate is missing")
+    void topInboundWithoutDatesReturnsBadRequest() {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(managerToken);
+        ResponseEntity<RequestRespondAnalysis> response = restTemplate.exchange(
+                "/inventory/analysis/top-inbound?limit=5",
+                HttpMethod.GET,
+                new HttpEntity<>(headers),
+                RequestRespondAnalysis.class
+        );
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getMessage()).contains("Both startDate and endDate are required");
+    }
+
+    @Test
+    @DisplayName("GET Top Outbound (Negative Case): Should return 400 Bad Request when startDate or endDate is missing")
+    void topOutboundWithoutDatesReturnsBadRequest() {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(managerToken);
+        ResponseEntity<RequestRespondAnalysis> response = restTemplate.exchange(
+                "/inventory/analysis/top-outbound?limit=10",
+                HttpMethod.GET,
+                new HttpEntity<>(headers),
+                RequestRespondAnalysis.class
+        );
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getMessage()).contains("Both startDate and endDate are required");
+    }
+
     // =========================================================================
     // Instead of having to keep setting the value for inbound/outbound. I create this method instead.
     // =========================================================================

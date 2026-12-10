@@ -27,14 +27,7 @@ import java.io.ByteArrayOutputStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest(
-        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = {
-                "app.jwt.secret-key=dGhpcy1pcy1hLXNlY3JldC1rZXktZm9yLXRlc3RpbmctYXV0aGVudGljYXRpb24taW50ZWdyYXRpb24=",
-                "ADMIN_EMAIL=admin@example.com",
-                "ADMIN_PASSWORD=adminPassword12345"
-        }
-)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureTestRestTemplate
 public class InventoryBulkRegistrationTest {
 
@@ -170,11 +163,11 @@ public class InventoryBulkRegistrationTest {
         HttpHeaders headers = new HttpHeaders();
         headers.setBearerAuth(token);
         headers.setContentType(MediaType.MULTIPART_FORM_DATA);
-        ResponseEntity<String> response = restTemplate.exchange(
+        ResponseEntity<RequestRespondInventory> response = restTemplate.exchange(
                 "/inventory/register-inventory/bulk-upload",
                 HttpMethod.POST,
                 new HttpEntity<>(body, headers),
-                String.class
+                RequestRespondInventory.class
         );
 
         // GlobalExceptionHandler maps DataIntegrityViolationException -> 409 Conflict
@@ -207,11 +200,11 @@ public class InventoryBulkRegistrationTest {
         HttpHeaders headers = new HttpHeaders();
         headers.setBearerAuth(token);
         headers.setContentType(MediaType.MULTIPART_FORM_DATA);
-        ResponseEntity<String> response = restTemplate.exchange(
+        ResponseEntity<RequestRespondInventory> response = restTemplate.exchange(
                 "/inventory/register-inventory/bulk-upload",
                 HttpMethod.POST,
                 new HttpEntity<>(body, headers),
-                String.class
+                RequestRespondInventory.class
         );
 
         // 1. Verify GlobalExceptionHandler catches the parsing failure and returns 409 Conflict
