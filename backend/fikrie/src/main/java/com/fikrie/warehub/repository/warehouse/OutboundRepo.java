@@ -29,7 +29,7 @@ public interface OutboundRepo extends JpaRepository<Outbound, Long> {
                        COALESCE(SUM(o.quantity), 0L) AS totalQuantity
                 FROM Outbound o
                 JOIN o.inventory inv
-                WHERE FUNCTION('DATE', o.dateShipped) = FUNCTION('DATE', :targetDate)
+                WHERE CAST(o.dateShipped AS LocalDate) = CAST(:targetDate AS LocalDate)
                 GROUP BY inv.id, inv.sku, inv.name, inv.category
             """)
     List<DailyActivityProjection> findDailyOutboundByItem(@Param("targetDate") Date targetDate);
@@ -44,8 +44,8 @@ public interface OutboundRepo extends JpaRepository<Outbound, Long> {
                COUNT(o.id) AS transactionCount
         FROM Outbound o
         JOIN o.inventory inv
-        WHERE (:startDate IS NULL OR FUNCTION('DATE', o.dateShipped) >= FUNCTION('DATE', :startDate))
-          AND (:endDate IS NULL OR FUNCTION('DATE', o.dateShipped) <= FUNCTION('DATE', :endDate))
+        WHERE CAST(o.dateShipped AS LocalDate) >= CAST(:startDate AS LocalDate)
+          AND CAST(o.dateShipped AS LocalDate) <= CAST(:endDate AS LocalDate)
         GROUP BY inv.id, inv.sku, inv.name, inv.category
         ORDER BY COUNT(o.id) DESC, SUM(o.quantity) DESC
     """)

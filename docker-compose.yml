@@ -1,31 +1,60 @@
 
 services:
-  db:
+  auth-db:
     image: mysql:8.0
     container_name: inventory_mysql
     environment:
       - TZ=Asia/Kuala_Lumpur
-      - MYSQL_DATABASE=${DB_NAME}
+      - MYSQL_DATABASE=${AUTH_DB_NAME:-auth_crm_db}
       - MYSQL_ROOT_PASSWORD=${DB_ROOT_PASSWORD}
     ports:
       - "3307:3306"
     volumes:
       - mysql_local_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+  
+  warehouse-db:
+    image: postgres:16-alpine
+    container_name: inventory_postgres
+    environment:
+      - TZ=Asia/Kuala_Lumpur
+      - POSTGRES_DB=${WAREHOUSE_DB_NAME:-warehouse_db}
+      - POSTGRES_USER=${WAREHOUSE_DB_USER:-postgres}
+      - POSTGRES_PASSWORD=${DB_ROOT_PASSWORD}
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_local_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${WAREHOUSE_DB_USER:-postgres} -d ${WAREHOUSE_DB_NAME:-warehouse_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   backend:
     build: ./backend
     container_name: inventory_backend
     restart: always
     depends_on:
-      - db
+      auth-db:
+        condition: service_healthy
+      warehouse-db:
+        condition: service_healthy
     environment:
       - TZ=Asia/Kuala_Lumpur
-      - SPRING_DATASOURCE_URL=jdbc:mysql://db:3306/${DB_NAME}?createDatabaseIfNotExist=true&allowPublicKeyRetrieval=true&useSSL=false
-      - SPRING_DATASOURCE_USERNAME=root
-      - SPRING_DATASOURCE_PASSWORD=${DB_ROOT_PASSWORD}
+      - WAREHOUSE_DB_URL=jdbc:postgresql://warehouse-db:5432/${WAREHOUSE_DB_NAME:-warehouse_db}
+      - WAREHOUSE_DB_USERNAME=${WAREHOUSE_DB_USER:-postgres}
+      - WAREHOUSE_DB_PASSWORD=${DB_ROOT_PASSWORD}
+      - AUTH_DB_URL=jdbc:mysql://auth-db:3306/${AUTH_DB_NAME:-auth_crm_db}?createDatabaseIfNotExist=true&allowPublicKeyRetrieval=true&useSSL=false
+      - AUTH_DB_USERNAME=root
+      - AUTH_DB_PASSWORD=${DB_ROOT_PASSWORD}
       - ALLOWED_ORIGINS=${PROD_ALLOWED_ORIGINS}
       - ADMIN_EMAIL=${SYS_ADMIN_EMAIL}
-      - ADMIN_PASSWORD=4{SYS_ADMIN_PASSWORD}
+      - ADMIN_PASSWORD=${SYS_ADMIN_PASSWORD}
       - WAREHOUSE_JWT_SECRET=dGhpcy1pcy1hLXNlY3VyZS0yNTYtYml0LXNlY3JldC1rZXktZm9yLXByb2R1Y3Rpb24td2FyZWhvdXNlLW1hbmFnZXI=
 
   frontend:
@@ -40,3 +69,4 @@ services:
 
 volumes:
   mysql_local_data:
+  postgres_local_data:

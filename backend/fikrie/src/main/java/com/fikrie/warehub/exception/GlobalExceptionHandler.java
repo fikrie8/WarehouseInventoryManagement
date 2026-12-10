@@ -77,10 +77,20 @@ public class GlobalExceptionHandler {
         response.setError("Conflict");
         String errorMessage = e.getMostSpecificCause().getMessage();
         if (errorMessage != null && errorMessage.contains("Duplicate entry")) {
+            //This is for MySQL format: "Duplicate entry 'VALUE'for key..."
             String[] parts = errorMessage.split("'");
             String duplicateValue = "record";
             if (parts.length > 1) {
                 duplicateValue = parts[1];
+            }
+            response.setMessage("The value '" + duplicateValue + "' already exists. Please use a different value.");
+        } else if (errorMessage != null && errorMessage.contains("already exists.")) {
+            // This is for PostgreSQL format: "Detail: Key (column)=(VALUE) already exists."
+            int openParen = errorMessage.indexOf(")=(");
+            int closeParen = errorMessage.indexOf(") already exists.");
+            String duplicateValue = "record";
+            if(openParen != -1 && closeParen > openParen) {
+                duplicateValue = errorMessage.substring(openParen + 3, closeParen);
             }
             response.setMessage("The value '" + duplicateValue + "' already exists. Please use a different value.");
         } else if (e.getMessage() != null && !e.getMessage().contains("could not execute statement")) {
@@ -142,7 +152,6 @@ public class GlobalExceptionHandler {
         response.setMessage(e.getMessage());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
-
 
     // Triggers when passing an empty body request payload or malformed unreadable JSON syntax format
     @ExceptionHandler(HttpMessageNotReadableException.class)
