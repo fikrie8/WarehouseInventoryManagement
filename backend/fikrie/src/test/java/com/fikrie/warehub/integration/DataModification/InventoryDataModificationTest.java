@@ -62,7 +62,7 @@ public class InventoryDataModificationTest {
         existingUser.setFirstName("John");
         existingUser.setLastName("Doe");
         existingUser.setPassword("PasswordForJohn");
-        Users savedUser = userRepo.save(existingUser);
+        userRepo.save(existingUser);
         Inventory existingInventory = new Inventory();
         existingInventory.setName("Camera");
         existingInventory.setSku("PWD11007890APO1");
@@ -71,7 +71,7 @@ public class InventoryDataModificationTest {
         existingInventory.setSupplier("Samsung");
         existingInventory.setQuantity(100);
         Inventory savedInventory = inventoryRepo.save(existingInventory);
-        String realToken = jwtService.generateToken("JohnManager");
+        String realToken = jwtService.generateToken(existingUser);
         RequestRespondInventory requestPayload = new RequestRespondInventory();
         requestPayload.setName("Camera");
         requestPayload.setSku("PWD11007890APO1");

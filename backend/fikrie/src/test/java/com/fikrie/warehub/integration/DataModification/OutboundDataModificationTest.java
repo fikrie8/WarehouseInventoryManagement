@@ -65,7 +65,7 @@ public class OutboundDataModificationTest {
         manager.setEmail("manager@example.com");
         manager.setRole("MANAGER");
         userRepo.save(manager);
-        this.managerToken = jwtService.generateToken("JohnManager");
+        this.managerToken = jwtService.generateToken(manager);
 
         // 3. Seed baseline Inventory item with 1000 stock
         Inventory item = new Inventory();

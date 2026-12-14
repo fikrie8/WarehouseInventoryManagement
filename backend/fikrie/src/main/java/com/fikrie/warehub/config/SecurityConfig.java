@@ -43,27 +43,27 @@ public class SecurityConfig {
     }
 
     @Bean
-        public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) throws Exception{
-            return httpSecurity
-                    .csrf(customizer -> customizer.disable())
-                    .authorizeHttpRequests(request -> request
-                            .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                            .requestMatchers("/error").permitAll()
-                            .requestMatchers("/register", "/login", "/reset-password").permitAll()
-                            .requestMatchers("/admin/**").hasAuthority("ADMIN")
-                            .requestMatchers("/manager/**").hasAnyAuthority("MANAGER", "ADMIN")
-                            .requestMatchers("/user/**").hasAnyAuthority("USER", "ADMIN", "MANAGER")
-                            .requestMatchers("/inventory/**").hasAnyAuthority("MANAGER", "ADMIN")
-                            .requestMatchers("/inbound/**").hasAnyAuthority("USER","MANAGER")
-                            .requestMatchers("/outbound/**").hasAnyAuthority("USER","MANAGER")
-                            .anyRequest().authenticated())
-                    .httpBasic(httpBasic -> httpBasic.disable())
-                    .formLogin(httpSecurityFormLoginConfigurer -> httpSecurityFormLoginConfigurer.disable())
-                    .cors(Customizer.withDefaults())
-                    .sessionManagement(session->session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                    .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
-                    .build();
-        }
+    public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) throws Exception{
+        return httpSecurity
+                .csrf(customizer -> customizer.disable())
+                .authorizeHttpRequests(request -> request
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers("/error").permitAll()
+                        .requestMatchers("/register", "/login", "/reset-password").permitAll()
+                        .requestMatchers("/admin/**").hasAuthority("ADMIN")
+                        .requestMatchers("/manager/**").hasAnyAuthority("MANAGER", "ADMIN")
+                        .requestMatchers("/user/**").hasAnyAuthority("USER", "ADMIN", "MANAGER")
+                        .requestMatchers("/inventory/**").hasAnyAuthority("MANAGER", "ADMIN")
+                        .requestMatchers("/inbound/**").hasAnyAuthority("USER","MANAGER")
+                        .requestMatchers("/outbound/**").hasAnyAuthority("USER","MANAGER")
+                        .anyRequest().authenticated())
+                .httpBasic(httpBasic -> httpBasic.disable())
+                .formLogin(httpSecurityFormLoginConfigurer -> httpSecurityFormLoginConfigurer.disable())
+                .cors(Customizer.withDefaults())
+                .sessionManagement(session->session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
+                .build();
+    }
 
     @Bean
     public AuthenticationProvider authenticationProvider() {

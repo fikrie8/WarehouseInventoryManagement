@@ -40,7 +40,7 @@ public class AuthorizationTest {
         adminUser.setEmail("admin@example.com");
         adminUser.setRole("ADMIN");
         userRepo.save(adminUser);
-        String realAdminToken = jwtService.generateToken("admin");
+        String realAdminToken = jwtService.generateToken(adminUser);
         HttpHeaders headers = new HttpHeaders();
         headers.setBearerAuth(realAdminToken);
         headers.setContentType(MediaType.APPLICATION_JSON);
@@ -63,7 +63,7 @@ public class AuthorizationTest {
         regularUser.setEmail("john@example.com");
         regularUser.setRole("USER");
         userRepo.save(regularUser);
-        String regularUserToken = jwtService.generateToken("regular_john");
+        String regularUserToken = jwtService.generateToken(regularUser);
         HttpHeaders headers = new HttpHeaders();
         headers.setBearerAuth(regularUserToken);
         headers.setContentType(MediaType.APPLICATION_JSON);
@@ -91,7 +91,7 @@ public class AuthorizationTest {
         targetUser.setEmail("Jane@example.com");
         targetUser.setRole("USER");
         userRepo.save(targetUser);
-        String johnsToken = jwtService.generateToken("JohnManager");
+        String johnsToken = jwtService.generateToken(regularUser);
         HttpHeaders headers = new HttpHeaders();
         headers.setBearerAuth(johnsToken);
         headers.setContentType(MediaType.APPLICATION_JSON);
@@ -114,7 +114,7 @@ public class AuthorizationTest {
         regularUser.setEmail("john@example.com");
         regularUser.setRole("USER");
         userRepo.save(regularUser);
-        String johnsToken = jwtService.generateToken("John");
+        String johnsToken = jwtService.generateToken(regularUser);
         HttpHeaders headers = new HttpHeaders();
         headers.setBearerAuth(johnsToken);
         headers.setContentType(MediaType.APPLICATION_JSON);

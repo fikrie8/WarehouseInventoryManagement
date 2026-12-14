@@ -1,5 +1,6 @@
 package com.fikrie.warehub.service;
 
+import com.fikrie.warehub.model.auth.Users;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
@@ -14,6 +15,8 @@ import java.security.NoSuchAlgorithmException;
 import java.util.*;
 import java.util.function.Function;
 
+import static io.jsonwebtoken.Jwts.claims;
+
 @Service
 public class JwtService {
 
@@ -27,12 +30,15 @@ public class JwtService {
     public JwtService() {
     }
 
-    public String generateToken(String username) {
-        Map<String, Object> claims = new HashMap<>();
+    public String generateToken(Users user) {
+        Map<String, Object> extraClaims = new HashMap<>();
+        extraClaims.put("role", user.getRole());
+        extraClaims.put("department", user.getDepartment());
         return Jwts.builder()
                 .claims()
-                .add(claims)
-                .subject(username)
+                .add(extraClaims)
+                .id(String.valueOf(user.getId()))
+                .subject(user.getUsername())
                 .issuedAt(new Date(System.currentTimeMillis()))
                 .expiration(new Date(System.currentTimeMillis() + EXPIRATION_TIME))
                 .and()
@@ -76,8 +82,22 @@ public class JwtService {
         return runtimeCachedKey;
     }
 
-    public String extractUsername(String token) {
-        return extractClaim(token, Claims::getSubject);
+    public String extractUsername(String token) { return extractClaim(token, Claims::getSubject); }
+
+    private Date extractExpiration(String token) {
+        return extractClaim(token, Claims::getExpiration);
+    }
+
+    private boolean isTokenExpired(String token) {
+        return extractExpiration(token).before(new Date());
+    }
+
+    //For future implementation : For audit logging and messaging
+    public String extractUserId(String token) { return extractClaim(token, Claims::getId); }
+
+    public String extractRole(String token) {
+        Claims claims = extractAllClaim(token);
+        return claims.get("role",String.class);
     }
 
     public <T> T extractClaim(String token, Function<Claims, T> claimResolver) {
@@ -98,11 +118,5 @@ public class JwtService {
         return (userName.equals(userDetails.getUsername()) && !isTokenExpired(token));
     }
 
-    private boolean isTokenExpired(String token) {
-        return extractExpiration(token).before(new Date());
-    }
 
-    private Date extractExpiration(String token) {
-        return extractClaim(token, Claims::getExpiration);
-    }
 }

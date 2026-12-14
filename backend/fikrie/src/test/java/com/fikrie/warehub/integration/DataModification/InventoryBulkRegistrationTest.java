@@ -112,7 +112,7 @@ public class InventoryBulkRegistrationTest {
         manager.setEmail("bulkmanager@example.com");
         manager.setRole("MANAGER");
         userRepo.save(manager);
-        String token = jwtService.generateToken("BulkManager");
+        String token = jwtService.generateToken(manager);
         byte[] excelBytes = createTestExcelFile("VALID");
         ByteArrayResource fileResource = new ByteArrayResource(excelBytes) {
             @Override
@@ -149,7 +149,7 @@ public class InventoryBulkRegistrationTest {
         manager.setEmail("bulkmanager@example.com");
         manager.setRole("MANAGER");
         userRepo.save(manager);
-        String token = jwtService.generateToken("BulkManager");
+        String token = jwtService.generateToken(manager);
         byte[] invalidExcelBytes = createTestExcelFile("INVALID_TEXT");
         ByteArrayResource fileResource = new ByteArrayResource(invalidExcelBytes) {
             @Override
@@ -185,7 +185,7 @@ public class InventoryBulkRegistrationTest {
         manager.setEmail("bulkmanager@example.com");
         manager.setRole("MANAGER");
         userRepo.save(manager);
-        String token = jwtService.generateToken("BulkManager");
+        String token = jwtService.generateToken(manager);
         // Generate Excel where Row 1 is valid, but Row 2 has a deleted/blank Quantity cell
         byte[] missingColumnExcelBytes = createTestExcelFile("MISSING_QUANTITY");
         ByteArrayResource fileResource = new ByteArrayResource(missingColumnExcelBytes) {

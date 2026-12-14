@@ -44,8 +44,8 @@ public class UserDataModificationTest {
         existingUser.setFirstName("John");
         existingUser.setLastName("Doe");
         existingUser.setPassword("PasswordForJohn");
-        Users savedUser = userRepo.save(existingUser);
-        String realToken = jwtService.generateToken("John2");
+        userRepo.save(existingUser);
+        String realToken = jwtService.generateToken(existingUser);
         RequestRespondUser requestPayload = new RequestRespondUser();
         requestPayload.setUsername("John2");
         requestPayload.setEmail("John2@email.com");
@@ -76,7 +76,7 @@ public class UserDataModificationTest {
         assertThat(response.getBody().getUser()).isNotNull();
         assertThat(response.getBody().getUser().getEmail()).isEqualTo("John2@email.com");
         assertThat(response.getBody().getUser().getDepartment()).isEqualTo("HR");
-        Users verificationRecord = userRepo.findById(savedUser.getId())
+        Users verificationRecord = userRepo.findById(existingUser.getId())
                 .orElseThrow(() -> new AssertionError("User entity record was unexpectedly missing from DB"));
         assertThat(verificationRecord.getEmail()).isEqualTo("John2@email.com");
         assertThat(verificationRecord.getDepartment()).isEqualTo("HR");

@@ -50,7 +50,7 @@ public class UserService {
         Users user = userRepo.findByUsername(userLoginRequest.getUsername())
                                 .orElseThrow(() -> new UsernameNotFoundException("User record not found in system : " + userLoginRequest.getUsername()));
         UserPrinciple userPrinciple = new UserPrinciple(user);
-        var jwtToken = jwtService.generateToken(user.getUsername());
+        var jwtToken = jwtService.generateToken(user);
         var refreshToken = jwtService.generateRefreshToken(new HashMap<>(), userPrinciple);
 
         requestRespondUser.setStatusCode(200);

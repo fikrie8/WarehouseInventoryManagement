@@ -56,7 +56,7 @@ public class SecurityHardeningTest {
         manager.setRole("MANAGER");
         userRepo.save(manager);
 
-        this.managerToken = jwtService.generateToken("JohnManager");
+        this.managerToken = jwtService.generateToken(manager);
     }
 
     @Test

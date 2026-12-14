@@ -260,7 +260,7 @@ public class ReportAnalysisTest {
         manager.setRole(role);
         manager.setDepartment(department);
         userRepo.save(manager);
-        return jwtService.generateToken(username);
+        return jwtService.generateToken(manager);
     }
 
     private Inventory createInventory(String name, String sku, String location, String category, String supplier, int quantity) {

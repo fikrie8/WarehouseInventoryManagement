@@ -94,12 +94,11 @@ public class RegisterLoginTest {
 	void setUp() {
 
 		mockResponse = new RequestRespondUser();
-		realProductionGeneratedToken = jwtService.generateToken("manager_fikrie");
 		Users mockedUserCreated = new Users();
 		mockedUserCreated.setUsername("manager_fikrie");
 		mockedUserCreated.setPassword("hashed_password");
 		mockedUserCreated.setRole("MANAGER");
-
+		realProductionGeneratedToken = jwtService.generateToken(mockedUserCreated);
 		when(userRepo.findByUsername("manager_fikrie")).thenReturn(Optional.of(mockedUserCreated));
 	}
 

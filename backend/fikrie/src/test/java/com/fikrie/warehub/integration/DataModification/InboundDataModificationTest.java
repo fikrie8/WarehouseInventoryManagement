@@ -67,7 +67,7 @@ public class InboundDataModificationTest {
         manager.setEmail("manager@example.com");
         manager.setRole("MANAGER");
         userRepo.save(manager);
-        this.managerToken = jwtService.generateToken("JohnManager");
+        this.managerToken = jwtService.generateToken(manager);
         Inventory item = new Inventory();
         item.setName("Camera");
         item.setSku("PWD11007890AP01");
