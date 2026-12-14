@@ -1,12 +1,20 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { getErrorMessage } from './utilities/ErrorHandler';
+import { EXCEL_TEMPLATES } from './config/excelTemplates';
+import { prepareExcelUploadPayload } from './utilities/UploadExcelHandler';
 
 const InboundOutbound = ({ user }) => {
     const [subTab, setSubTab] = useState('inbound');
     const [data, setData] = useState([]);
     const [loading, setLoading] = useState(true);
     const [showModal, setShowModal] = useState(false);
+
+    // Bulk Excel Upload States
+    const [showUploadModal, setShowUploadModal] = useState(false);
+    const [selectedFile, setSelectedFile] = useState(null);
+    const [uploading, setUploading] = useState(false);
+    const [uploadStatus, setUploadStatus] = useState({ type: '', message: '' });
 
     const [formData, setFormData] = useState({
         reference: '',
@@ -59,14 +67,14 @@ const InboundOutbound = ({ user }) => {
                 } 
             };
             const endpoint = subTab === 'inbound' ? 'inbound/register' : 'outbound/register';
-            const response = await axios.post(`api/${endpoint}`, formData, config);
-            if(response.data.statusCode == 200) {
+            const response = await axios.post(`/api/${endpoint}`, formData, config);
+            if (response.data.statusCode == 200) {
                 alert(`${subTab.toUpperCase()} successfully recorded!`);
                 setShowModal(false);
                 resetForm();
                 fetchData();
             } else {
-                alert(`Failed to Add ${subTab.toUpperCase()}`)
+                alert(`Failed to Add ${subTab.toUpperCase()}`);
                 setShowModal(false);
             }
         } catch (err) {
@@ -76,6 +84,57 @@ const InboundOutbound = ({ user }) => {
         }
     };
 
+    const handleUploadMovementByExcel = async (e) => {
+        e.preventDefault();
+        if (!selectedFile) return;
+
+        try {
+            setUploading(true);
+            setUploadStatus({ type: '', message: '' });
+
+            const template = subTab === 'inbound' ? EXCEL_TEMPLATES.INBOUND : EXCEL_TEMPLATES.OUTBOUND;
+            const { formData: uploadPayload } = await prepareExcelUploadPayload(selectedFile, template);
+
+            const token = JSON.parse(localStorage.getItem("refreshToken"));
+            const config = {
+                headers: { Authorization: `Bearer ${token}` }
+            };
+
+            const endpoint = subTab === 'inbound'
+                ? '/api/inbound/register-inbound/bulk-upload'
+                : '/api/outbound/register-outbound/bulk-upload';
+
+            const response = await axios.post(endpoint, uploadPayload, config);
+
+            if (response.data?.statusCode === 200 || response.status === 200) {
+                setUploadStatus({
+                    type: 'success',
+                    message: response.data?.message || `Bulk ${subTab} data imported successfully!`
+                });
+                setSelectedFile(null);
+                fetchData();
+                setTimeout(() => {
+                    setShowUploadModal(false);
+                    setUploadStatus({ type: '', message: '' });
+                }, 2500);
+            }
+        } catch (err) {
+            const errorMessage = getErrorMessage(err);
+            setUploadStatus({
+                type: 'danger',
+                message: errorMessage
+            });
+        } finally {
+            setUploading(false);
+        }
+    };
+
+    const closeUploadModal = () => {
+        setShowUploadModal(false);
+        setUploadStatus({ type: '', message: '' });
+        setSelectedFile(null);
+    };
+
     const resetForm = () => {
         setFormData({
             reference: '', dateReceived: '', dateShipped: '',
@@ -83,6 +142,8 @@ const InboundOutbound = ({ user }) => {
             destination: '', remarks: ''
         });
     };
+
+    const activeColumns = subTab === 'inbound' ? EXCEL_TEMPLATES.INBOUND : EXCEL_TEMPLATES.OUTBOUND;
 
     return (
         <div className="animate-fade-in">
@@ -100,14 +161,21 @@ const InboundOutbound = ({ user }) => {
                     </button>
                 </div>
 
-                {/* This is how to change the ADD BUTTON based on tab */}
                 {canManage && (
-                    <button 
-                        className={`btn ${subTab === 'inbound' ? 'btn-success' : 'btn-warning text-dark'}`}
-                        onClick={() => { resetForm(); setShowModal(true); }}>
-                        <i className="bi bi-plus-circle me-2"></i>
-                        Add {subTab === 'inbound' ? 'Inbound' : 'Outbound'}
-                    </button>
+                    <div className="d-flex gap-2">
+                        <button
+                            className={`btn ${subTab === 'inbound' ? 'btn-outline-success' : 'btn-outline-warning text-dark'} d-flex align-items-center justify-content-center gap-1`}
+                            onClick={() => setShowUploadModal(true)}>
+                            <i className="bi bi-file-earmark-excel me-1"></i>
+                            Import Excel
+                        </button>
+                        <button 
+                            className={`btn ${subTab === 'inbound' ? 'btn-success' : 'btn-warning text-dark'}`}
+                            onClick={() => { resetForm(); setShowModal(true); }}>
+                            <i className="bi bi-plus-circle me-2"></i>
+                            Add {subTab === 'inbound' ? 'Inbound' : 'Outbound'}
+                        </button>
+                    </div>
                 )}
             </div>
 
@@ -187,6 +255,78 @@ const InboundOutbound = ({ user }) => {
                                 <button type="button" className="btn btn-light" onClick={() => setShowModal(false)}>Cancel</button>
                                 <button type="submit" className={`btn ${subTab === 'inbound' ? 'btn-success' : 'btn-warning px-4'}`}>
                                     Save {subTab}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+
+            {showUploadModal && (
+                <div className="custom-modal-overlay">
+                    <div className="custom-modal-content card p-4 shadow-lg border-0" style={{ maxWidth: '480px' }}>
+                        <div className="d-flex justify-content-between align-items-center mb-3">
+                            <h4 className="fw-bold mb-0">
+                                Bulk {subTab === 'inbound' ? 'Inbound' : 'Outbound'} Import
+                            </h4>
+                            <button
+                                type="button"
+                                className="btn-close"
+                                disabled={uploading}
+                                onClick={closeUploadModal}
+                            ></button>
+                        </div>
+
+                        <p className="text-muted small mb-4">
+                            Upload a standard Excel spreadsheet (<code className="text-dark">.xlsx</code> or <code className="text-dark">.xls</code>) 
+                            containing the following ordered data layout columns:
+                            <strong className="d-block mt-1 text-dark">
+                                {activeColumns.join(', ')}
+                            </strong>
+                        </p>
+
+                        <form onSubmit={handleUploadMovementByExcel}>
+                            <div className="mb-3">
+                                <label className="form-label small fw-bold">Choose Excel File</label>
+                                <input
+                                    type="file"
+                                    className="form-control"
+                                    accept=".xlsx, .xls"
+                                    disabled={uploading}
+                                    required
+                                    onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
+                                />
+                            </div>
+
+                                                        {uploadStatus.message && (
+                                <div className={`alert alert-${uploadStatus.type} small py-2 my-3`} role="alert">
+                                    {uploadStatus.message}
+                                </div>
+                            )}
+
+                            <div className="d-flex justify-content-end gap-2 mt-4">
+                                <button
+                                    type="button"
+                                    className="btn btn-secondary"
+                                    disabled={uploading}
+                                    onClick={closeUploadModal}
+                                >
+                                    Cancel
+                                </button>
+
+                                <button
+                                    type="submit"
+                                    className="btn btn-primary d-flex align-items-center gap-2"
+                                    disabled={!selectedFile || uploading}
+                                >
+                                    {uploading ? (
+                                        <>
+                                            <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                                            Processing...
+                                        </>
+                                    ) : (
+                                        'Upload & Process All'
+                                    )}
                                 </button>
                             </div>
                         </form>

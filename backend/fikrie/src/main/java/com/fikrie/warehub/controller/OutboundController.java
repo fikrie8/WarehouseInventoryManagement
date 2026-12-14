@@ -5,6 +5,7 @@ import com.fikrie.warehub.service.OutboundService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/outbound")
@@ -28,9 +29,14 @@ public class OutboundController {
         return ResponseEntity.ok(outboundService.getAllOutbound());
     }
 
-    @PostMapping("register")
+    @PostMapping("/register")
     public ResponseEntity<RequestRespondOutbound> registerOutbound(@RequestBody RequestRespondOutbound requestRespondOutbound) {
         return ResponseEntity.ok(outboundService.registerOutbound(requestRespondOutbound));
+    }
+
+    @PostMapping("/register-outbound/bulk-upload")
+    public ResponseEntity<RequestRespondOutbound> registerBulkOutbound(@RequestParam("file") MultipartFile file, @RequestParam("headerIndex") int headerIndex) {
+        return ResponseEntity.ok(outboundService.bulkRegisterOutbound(file, headerIndex));
     }
 
     @PutMapping("/update/{requestOutboundId}")

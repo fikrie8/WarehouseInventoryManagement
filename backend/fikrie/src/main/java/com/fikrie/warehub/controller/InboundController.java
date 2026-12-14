@@ -5,6 +5,7 @@ import com.fikrie.warehub.service.InboundService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/inbound")
@@ -31,6 +32,11 @@ public class InboundController {
     @PostMapping("/register")
     public ResponseEntity<RequestRespondInbound> registerInbound(@RequestBody RequestRespondInbound requestRespondInbound) {
         return ResponseEntity.ok(inboundService.registerInbound(requestRespondInbound));
+    }
+
+    @PostMapping("/register-inbound/bulk-upload")
+    public ResponseEntity<RequestRespondInbound> registerBulkInbound(@RequestParam("file") MultipartFile file, @RequestParam("headerIndex") int headerIndex) {
+        return ResponseEntity.ok(inboundService.bulkRegisterInbound(file, headerIndex));
     }
 
     @PutMapping("/update/{requestInboundId}")

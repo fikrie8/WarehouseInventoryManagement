@@ -5,7 +5,7 @@
 export const EXCEL_TEMPLATES = {
     // Your new layout columns
     INVENTORY: ["No", "SKU Code", "Category", "Inventory Name", "Location", "Quantity", "Supplier"], 
-    USER: ["Username", "Email", "Role", "Department", "Status"],
-    INBOUND: ["InboundID", "SKU", "Quantity", "ReceivedDate", "Carrier"],
-    OUTBOUND: ["OutboundID", "SKU", "Quantity", "ShipDate", "Destination"]
+    USER: ["No", "Username", "Email", "Role", "Department", "Status"],
+    INBOUND: ["No", "InboundID", "Reference",  "DateReceived", "SKU", "Quantity", "Location","Remarks"],
+    OUTBOUND: ["No", "OutboundID", "Reference", "DateShipped", "SKU", "Quantity",  "Destination", "Remarks"]
 };

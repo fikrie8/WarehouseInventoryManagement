@@ -6,16 +6,21 @@ import com.fikrie.warehub.model.warehouse.Inbound;
 import com.fikrie.warehub.model.warehouse.Inventory;
 import com.fikrie.warehub.repository.warehouse.InboundRepo;
 import com.fikrie.warehub.repository.warehouse.InventoryRepo;
+import com.fikrie.warehub.util.ExcelHelper;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
-import java.util.Date;
-import java.util.List;
-import java.util.Objects;
-import java.util.UUID;
+import java.io.InputStream;
+import java.text.SimpleDateFormat;
+import java.util.*;
 
 @Service
 @Slf4j
@@ -94,7 +99,7 @@ public class InboundService {
             /*
                 For existing database records that you looked up using a repository, simply use your .set() methods inside a @Transactional block.
                 Hibernate handles the persistence lifecycle completely.
-                What it mean for this case, I don't need to set the Inventory. It will be automatically updated when Inbound is updated.
+                What that mean for this case, I don't need to set the Inventory. It will be automatically updated when Inbound is updated.
                 It's called Automatic Dirty Checking when using @Transactional
             */
             inventory.setQuantity(inventory.getQuantity() + inboundRegistered.getQuantity());
@@ -111,6 +116,85 @@ public class InboundService {
 
         return requestRespondInbound;
     }
+
+    @Transactional
+    public RequestRespondInbound bulkRegisterInbound(MultipartFile file, int header) {
+        List<Inbound> inboundList = new ArrayList<>();
+        RequestRespondInbound requestRespondInbound = new RequestRespondInbound();
+        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
+
+        try (InputStream inputStream = file.getInputStream();
+             Workbook workbook = new XSSFWorkbook(inputStream)) {
+
+            Sheet sheet = workbook.getSheetAt(0);
+            for (Row row : sheet) {
+                if(row.getRowNum() <= header) {
+                    continue;
+                }
+
+                // Matches EXCEL_TEMPLATES.INBOUND:
+                // 0: No | 1: InboundID (ignored) | 2: Reference | 3: DateReceived | 4: SKU | 5: Quantity | 6: Location | 7: Remarks
+                String reference = ExcelHelper.getCleanCellValue(row.getCell(2));
+                String dateStr = ExcelHelper.getCleanCellValue(row.getCell(3));
+                String sku = ExcelHelper.getCleanCellValue(row.getCell(4));
+                String quantityStr = ExcelHelper.getCleanCellValue(row.getCell(5));
+                String location = ExcelHelper.getCleanCellValue(row.getCell(6));
+                String remarks = ExcelHelper.getCleanCellValue(row.getCell(7));
+
+                if(sku.isEmpty() || quantityStr.isEmpty() || location.isEmpty()) {
+                    continue;
+                }
+
+                int quantity = Integer.parseInt(quantityStr);
+                if(quantity <= 0) {
+                    continue;
+                }
+                Inventory inventory = inventoryRepo.findAndLockBySku(sku)
+                        .orElseThrow(() -> new ResourceNotFoundException("bulkRegisterInbound failed: Inventory not found by Sku: " + sku));
+
+                if(!inventory.getLocation().equalsIgnoreCase(location)) {
+                    throw new IllegalArgumentException(
+                            "Location mismatched, SKU : '" + inventory.getSku()
+                                    + "' is assigned to '" + inventory.getLocation()
+                                    + "', you just set to '" + location + "'."
+                    );
+                }
+
+                Inbound inbound = new Inbound();
+                if(!reference.isEmpty()) {
+                    inbound.setReference(reference);
+                } else {
+                    String referenceTicket = "INBOUND-" + System.currentTimeMillis() + "-" + UUID.randomUUID().toString().toUpperCase().substring(0, 8);
+                    inbound.setReference(referenceTicket);
+                }
+
+                if(!dateStr.isEmpty()) {
+                    inbound.setDateReceived(dateFormat.parse(dateStr));
+                } else {
+                    inbound.setDateReceived(new Date());
+                }
+
+                inbound.setInventory(inventory);
+                inbound.setQuantity(quantity);
+                inbound.setLocation(location);
+                inbound.setRemarks(remarks);
+                inventory.setQuantity(inventory.getQuantity() + quantity);
+                inboundList.add(inbound);
+            }
+
+            if(!inboundList.isEmpty()) {
+                List<Inbound> savedInbounds = inboundRepo.saveAll(inboundList);
+                requestRespondInbound.setListOfInbound(savedInbounds);
+                requestRespondInbound.setStatusCode(200);
+                requestRespondInbound.setMessage("Inbound batch has been registered successfully");
+            }
+        } catch (Exception e) {
+            log.error("bulkRegisterInbound failed for file: " + file.getOriginalFilename() + ", : " + e);
+            throw new DataIntegrityViolationException("bulkRegisterInbound failed: due to file parsing or data constraints: " + e.getMessage());
+        }
+        return requestRespondInbound;
+    }
+
 
     @Transactional
     public RequestRespondInbound updateInbound(Long inboundId, RequestRespondInbound requestUpdateInbound) {

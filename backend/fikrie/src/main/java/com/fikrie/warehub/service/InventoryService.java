@@ -5,10 +5,10 @@ import com.fikrie.warehub.datatransferobject.RequestRespondInventory;
 import com.fikrie.warehub.exception.ResourceNotFoundException;
 import com.fikrie.warehub.model.warehouse.Inventory;
 import com.fikrie.warehub.repository.warehouse.InventoryRepo;
+import com.fikrie.warehub.util.ExcelHelper;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
@@ -21,6 +21,8 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+
+import static com.fikrie.warehub.util.ExcelHelper.getCleanCellValue;
 
 @Service
 @Slf4j
@@ -74,20 +76,20 @@ public class InventoryService {
                 if(row.getRowNum() <= header) {
                     continue;
                 }
-                String sku = getCleanCellValue(row.getCell(1));
-                String itemName = getCleanCellValue(row.getCell(3));
+                String sku = ExcelHelper.getCleanCellValue(row.getCell(1));
+                String itemName = ExcelHelper.getCleanCellValue(row.getCell(3));
                 if(sku.isEmpty() || itemName.isEmpty()) {
                     continue;
                 }
                 //Since we have standardized the column index(0 = No, 1 = SKU Code, 2 = Category, ...),
                 //The assignment value from row.getCell(i) to the Inventory should follow that.
                 Inventory inventory = new Inventory();
-                inventory.setSku(getCleanCellValue(row.getCell(1)));
-                inventory.setCategory(getCleanCellValue(row.getCell(2)));
-                inventory.setName(getCleanCellValue(row.getCell(3)));
-                inventory.setLocation(getCleanCellValue(row.getCell(4)));
-                inventory.setQuantity(Integer.parseInt(getCleanCellValue(row.getCell(5))));
-                inventory.setSupplier(getCleanCellValue(row.getCell(6)));
+                inventory.setSku(ExcelHelper.getCleanCellValue(row.getCell(1)));
+                inventory.setCategory(ExcelHelper.getCleanCellValue(row.getCell(2)));
+                inventory.setName(ExcelHelper.getCleanCellValue(row.getCell(3)));
+                inventory.setLocation(ExcelHelper.getCleanCellValue(row.getCell(4)));
+                inventory.setQuantity(Integer.parseInt(ExcelHelper.getCleanCellValue(row.getCell(5))));
+                inventory.setSupplier(ExcelHelper.getCleanCellValue(row.getCell(6)));
                 inventoryList.add(inventory);
             }
             if(!inventoryList.isEmpty()) {
@@ -97,38 +99,11 @@ public class InventoryService {
             }
         } catch (Exception e) {
             log.error("BulkRegister failed for file: " + file.getOriginalFilename() + ", : " + e);
-            throw new DataIntegrityViolationException("BulkRegister failed: due to file parsing or data constraints: " + e.getMessage());
+            throw new DataIntegrityViolationException("Inventory bulkRegister failed: due to file parsing or data constraints: " + e.getMessage());
         }
         return requestRespondInventory;
     }
 
-    //The getCleanCellValue method is a custom helper utility.
-    // It checks if the cell contains any string, number, or a boolean, converts it into a clean String, then trims off any accidental spaces
-    // This is to make sure Java doesn't throw any NullPointerException.
-    private String getCleanCellValue(Cell cell) {
-        if (cell == null) return "";
-
-        switch (cell.getCellType()) {
-            case STRING:
-                return cell.getStringCellValue().trim();
-            case NUMERIC:
-                double numValue = cell.getNumericCellValue();
-                if (numValue == (long) numValue) {
-                    return String.valueOf((long) numValue); // Drops trailing decimals from whole numbers (e.g., "1.0" -> "1")
-                }
-                return String.valueOf(numValue);
-            case BOOLEAN:
-                return String.valueOf(cell.getBooleanCellValue());
-            case FORMULA:
-                try {
-                    return cell.getStringCellValue().trim();
-                } catch (Exception e) {
-                    return String.valueOf(cell.getNumericCellValue());
-                }
-            default:
-                return "";
-        }
-    }
 
     @Transactional
     public RequestRespondInventory updateInventory(String sku, Inventory requestUpdateInventory) {
