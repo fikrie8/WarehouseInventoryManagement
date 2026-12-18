@@ -1,6 +1,8 @@
 package com.fikrie.warehub.model.warehouse;
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import lombok.Data;
 
@@ -21,6 +23,7 @@ public class Inbound {
     private int id;
     @Column(unique = true)
     private String reference;
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd", timezone = "Asia/Kuala_Lumpur")
     private Date dateReceived;
     @ManyToOne
     @JoinColumn(name = "product_sku", referencedColumnName = "sku", nullable = false)
@@ -29,4 +32,12 @@ public class Inbound {
     private int quantity;
     private String location;
     private String remarks;
+
+    @JsonProperty("productSku")
+    public String getProductSku() {
+        if(inventory.getSku() != null) {
+            return inventory.getSku();
+        }
+        return null;
+    }
 }

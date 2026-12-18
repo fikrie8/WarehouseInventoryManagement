@@ -124,6 +124,19 @@ const Inventory = ({ user }) => {
         }
     };
 
+    const filteredInventory = inventory.filter((p) => {
+        const query = searchTerm.trim().toLowerCase();
+        if (!query) return true;
+        return (
+            p.sku?.toLowerCase().includes(query) ||
+            p.name?.toLowerCase().includes(query) ||
+            p.category?.toLowerCase().includes(query) ||
+            p.supplier?.toLowerCase().includes(query) ||
+            p.location?.toLowerCase().includes(query)
+        );
+    });
+
+
     return (
         <div className="animate-fade-in">
             <ul className="nav nav-tabs mb-4">
@@ -162,7 +175,8 @@ const Inventory = ({ user }) => {
                             <input 
                                 type="text" 
                                 className="form-control" 
-                                placeholder="Search SKU..." 
+                                placeholder="Search SKU, name, category..." 
+                                value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
                             />
                     
@@ -170,11 +184,11 @@ const Inventory = ({ user }) => {
                                 <div className="d-flex gap-2">
                                     <button className="btn btn-outline-success d-flex align-items-center gap-1" 
                                         onClick={() => setShowUploadModal(true)}>
-                                        + Import Excel
+                                        Import Excel
                                     </button>
                                     <button className="btn btn-success"
                                         onClick={() => setShowAddModal(true)}>
-                                        + Add Inventory
+                                        Add Inventory
                                     </button>
                                 </div>
                             )}
@@ -195,8 +209,8 @@ const Inventory = ({ user }) => {
                                 </tr>
                             </thead>
                             <tbody>
-                                {inventory.length > 0 ? inventory.map(p => (
-                                    <tr key={p.id}>
+                                {filteredInventory.length > 0 ? filteredInventory.map(p => (
+                                    <tr key={p.sku}>
                                         <td>{p.sku}</td>
                                         <td>{p.name}</td>
                                         <td>{p.quantity}</td>
@@ -205,7 +219,7 @@ const Inventory = ({ user }) => {
                                         <td>{p.location}</td>
                                     </tr>
                                 )) : (
-                                    <tr><td colSpan="3" className="text-center">No Data Found</td></tr>
+                                    <tr><td colSpan="6" className="text-center py-4 text-muted">No Data Found</td></tr>
                                 )}
                             </tbody>
                         </table>
