@@ -89,6 +89,12 @@
 			<version>${poi.version}</version>
 			<scope>compile</scope>
 		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-data-redis</artifactId>
+			<scope>compile</scope>
+		</dependency>
+
 
 		<!-- These dependencies are all used for the test case -->
 			<dependency>
@@ -144,8 +150,6 @@
 				<artifactId>spring-boot-resttestclient</artifactId>
 				<scope>test</scope>
 		</dependency>
-
-
 
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

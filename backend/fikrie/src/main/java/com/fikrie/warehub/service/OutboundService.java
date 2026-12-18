@@ -14,6 +14,8 @@ import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -73,6 +75,10 @@ public class OutboundService {
     }
 
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(value = "inventoryList", key = "'all'"),
+            @CacheEvict(value = "dailyReport", allEntries = true)
+    })
     public RequestRespondOutbound registerOutbound(RequestRespondOutbound outboundRegistrationRequest) {
         RequestRespondOutbound requestRespondOutbound = new RequestRespondOutbound();
         if(outboundRegistrationRequest.getQuantity() <= 0) {
@@ -108,6 +114,10 @@ public class OutboundService {
     }
 
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(value = "inventoryList", key = "'all'"),
+            @CacheEvict(value = "dailyReport", allEntries = true)
+    })
     public RequestRespondOutbound bulkRegisterOutbound(MultipartFile file, int header) {
         List<Outbound> outboundList = new ArrayList<>();
         RequestRespondOutbound requestRespondOutbound = new RequestRespondOutbound();
@@ -179,6 +189,10 @@ public class OutboundService {
     }
 
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(value = "inventoryList", key = "'all'"),
+            @CacheEvict(value = "dailyReport", allEntries = true)
+    })
     public RequestRespondOutbound updateOutbound(Long outboundId, RequestRespondOutbound requestUpdateOutbound) {
         RequestRespondOutbound requestRespondOutbound = new RequestRespondOutbound();
         if(requestUpdateOutbound.getQuantity() <= 0) {
@@ -206,6 +220,10 @@ public class OutboundService {
     }
 
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(value = "inventoryList", key = "'all'"),
+            @CacheEvict(value = "dailyReport", allEntries = true)
+    })
     public RequestRespondOutbound deleteOutbound(Long requestOutboundById) {
         RequestRespondOutbound requestRespondOutbound = new RequestRespondOutbound();
         Outbound outbound = outboundRepo.findById(requestOutboundById)

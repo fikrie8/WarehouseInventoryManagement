@@ -14,6 +14,8 @@ import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -73,6 +75,10 @@ public class InboundService {
     }
 
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(value = "inventoryList", key = "'all'"),
+            @CacheEvict(value = "dailyReport", allEntries = true)
+    })
     public RequestRespondInbound registerInbound(RequestRespondInbound inboundRegistrationRequest) {
         RequestRespondInbound requestRespondInbound = new RequestRespondInbound();
         Inventory inventory = inventoryRepo.findAndLockBySku(inboundRegistrationRequest.getProductSku())
@@ -118,6 +124,10 @@ public class InboundService {
     }
 
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(value = "inventoryList", key = "'all'"),
+            @CacheEvict(value = "dailyReport", allEntries = true)
+    })
     public RequestRespondInbound bulkRegisterInbound(MultipartFile file, int header) {
         List<Inbound> inboundList = new ArrayList<>();
         RequestRespondInbound requestRespondInbound = new RequestRespondInbound();
@@ -197,6 +207,10 @@ public class InboundService {
 
 
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(value = "inventoryList", key = "'all'"),
+            @CacheEvict(value = "dailyReport", allEntries = true)
+    })
     public RequestRespondInbound updateInbound(Long inboundId, RequestRespondInbound requestUpdateInbound) {
         RequestRespondInbound requestRespondInbound = new RequestRespondInbound();
         if(requestUpdateInbound.getQuantity() < 0){
@@ -228,6 +242,10 @@ public class InboundService {
     }
 
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(value = "inventoryList", key = "'all'"),
+            @CacheEvict(value = "dailyReport", allEntries = true)
+    })
     public RequestRespondInbound deleteInbound(Long requestInboundById) {
         RequestRespondInbound requestRespondInbound = new RequestRespondInbound();
         Inbound inbound = inboundRepo.findById(requestInboundById)

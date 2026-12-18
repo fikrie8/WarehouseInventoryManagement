@@ -35,6 +35,17 @@ services:
       timeout: 5s
       retries: 5
 
+  redis:
+    image: redis:7-alpine
+    container_name: inventory-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   backend:
     build: ./backend
     container_name: inventory_backend
@@ -43,6 +54,8 @@ services:
       auth-db:
         condition: service_healthy
       warehouse-db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     environment:
       - TZ=Asia/Kuala_Lumpur
@@ -56,6 +69,8 @@ services:
       - ADMIN_EMAIL=${SYS_ADMIN_EMAIL}
       - ADMIN_PASSWORD=${SYS_ADMIN_PASSWORD}
       - WAREHOUSE_JWT_SECRET=dGhpcy1pcy1hLXNlY3VyZS0yNTYtYml0LXNlY3JldC1rZXktZm9yLXByb2R1Y3Rpb24td2FyZWhvdXNlLW1hbmFnZXI=
+      - SPRING_DATA_REDIS_HOST=redis
+      - SPRING_DATA_REDIS_PORT=6379
 
   frontend:
     build: ./frontend

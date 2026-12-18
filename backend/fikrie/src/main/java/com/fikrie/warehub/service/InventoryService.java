@@ -13,6 +13,8 @@ import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -21,8 +23,6 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-
-import static com.fikrie.warehub.util.ExcelHelper.getCleanCellValue;
 
 @Service
 @Slf4j
@@ -42,6 +42,7 @@ public class InventoryService {
         return requestRespondInventory;
     }
 
+    @CacheEvict(value = "inventoryList", key = "'all'")
     public RequestRespondInventory singleRegister(RequestRespondInventory inventoryRegistrationRequest) {
         RequestRespondInventory requestRespondInventory = new RequestRespondInventory();
         if( inventoryRegistrationRequest.getQuantity() < 0) {
@@ -63,6 +64,7 @@ public class InventoryService {
     }
 
     @Transactional
+    @CacheEvict(value = "inventoryList", key = "'all'")
     public RequestRespondInventory bulkRegister(MultipartFile file, int header) {
         List<Inventory> inventoryList = new ArrayList<>();
         RequestRespondInventory requestRespondInventory = new RequestRespondInventory();
@@ -104,8 +106,8 @@ public class InventoryService {
         return requestRespondInventory;
     }
 
-
     @Transactional
+    @CacheEvict(value = "inventoryList", key = "'all'")
     public RequestRespondInventory updateInventory(String sku, Inventory requestUpdateInventory) {
         RequestRespondInventory requestRespondInventory = new RequestRespondInventory();
         Inventory inventoryInDb = inventoryRepo.findAndLockBySku(sku)
@@ -120,6 +122,7 @@ public class InventoryService {
     }
 
     @Transactional
+    @CacheEvict(value = "inventoryList", key = "'all'")
     public RequestRespondInventory deleteInventory(Integer requestInventoryById) {
         RequestRespondInventory requestRespondInventory = new RequestRespondInventory();
         Inventory inventory = inventoryRepo.findAndLockById(requestInventoryById)
@@ -131,6 +134,7 @@ public class InventoryService {
         return requestRespondInventory;
     }
 
+    @Cacheable(value = "inventoryList", key = "'all'")
     public RequestRespondInventory getAllInventory() {
         RequestRespondInventory requestRespondInventory = new RequestRespondInventory();
         List<InventoryDTO> listOfInventoryDTO = inventoryRepo.findAllBy();

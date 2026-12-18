@@ -7,6 +7,7 @@ import com.fikrie.warehub.datatransferobject.TopMoverProjection;
 import com.fikrie.warehub.repository.warehouse.InboundRepo;
 import com.fikrie.warehub.repository.warehouse.OutboundRepo;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -23,6 +24,10 @@ public class InventoryAnalysisService {
     private static final Set<Integer> ALLOWED_LIMITS = Set.of(5, 10, 50);
 
     @Transactional(readOnly = true)
+    @Cacheable(
+            value = "dailyReport",
+            key = "#date == null ? T(java.time.LocalDate).now().toString() : new java.text.SimpleDateFormat('yyyy-MM-dd').format(#date)"
+    )
     public RequestRespondAnalysis getDailyReport(Date date) {
         Date targetDate = date;
         if(date == null) {
