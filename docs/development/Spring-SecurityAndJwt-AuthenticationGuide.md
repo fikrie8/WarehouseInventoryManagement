@@ -40,7 +40,7 @@ To understand how all 6 security files work together, imagine an **International
 ### Why `UserPrinciple` Is Needed
 Spring Security is a generic framework—it has no idea whether your database table is named `users`, `accounts`, or `employees`, or whether your column is called `role` or `permission_level`. Therefore, Spring Security requires every user object to implement its built-in **`UserDetails`** interface.
 
-Instead of cluttering your database `@Entity` (`Users.java`) with security methods, we use the **Adapter Pattern** via `UserPrinciple.java`:
+Instead of cluttering your database `@Entity` (`Users.java`) with security methods, you use the **Adapter Pattern** via `UserPrinciple.java`:
 
 ```text
 MySQL (`users` table) ──► Users.java (Database Entity)
@@ -114,7 +114,7 @@ You can apply or adjust based on how you want your security to be.
 ### What are the method that you should write in this file?
 
 #### 1. securityFilterChain
-First and foremost is the filtering. To apply our own filtering, we need to know that Spring follow all the filtering in according to what is written inside SecurityFilterChain.
+First and foremost is the filtering. To apply our own filtering, you need to know that Spring follow all the filtering in according to what is written inside SecurityFilterChain.
 ```java
    @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) throws Exception{
@@ -169,7 +169,7 @@ Inside `securityFilterChain(HttpSecurity httpSecurity)`:
 #### 2. AuthenticationProvider
 * One core part of Security Spring is authentication. To apply this authentication, use `AuthenticationProvider`.
 * Because `AuthenticationProvider` is an interface, it cannot be instantiated directly. So, you need to create a `@Bean` using a concrete implementation class that Spring can initialize and manage.
-* Create a function called `authenticationProvider` that accept `UserDetailsService` and `PasswordEncoder` as the passing argument. Don't forget to put `@Bean` annotation on top of this function to declare this as a `@Bean`.
+* Create a method called `authenticationProvider` that accept `UserDetailsService` and `PasswordEncoder` as the passing argument. Don't forget to put `@Bean` annotation on top of this method to declare this as a `@Bean`.
 * To do this, you use a Data Access Object provider called `daoAuthenticationProvider`, passing in the `UserDetailsService`(for this app, it's called MyUserDetailsService) so it knows where to fetch the user's record from the database during authentication.
 * While configuring `DaoAuthenticationProvider`, you also attach `PasswordEncoder` so it hashes the incoming login password with BCrypt and safely compares it against the encrypted password stored in the database.
 * Why did I write private `UserDetailsService` instead of `MyUserDetailService`?
@@ -267,7 +267,7 @@ So, Here is the implementation of that filtering.
    4.    * When you are doing the filtering, you need to know what is that you are actually taking and passing from the request. If you look back at [this section](#3-what-why-and-how-jwt-is-implemented), you will remember that a token consist of 3 part. Inside the second part, there is information needed to do the authentication. 
          * To get to that part, you need to process the request coming from the front end. When you are trying to get the information from the request, you need to make sure you are getting the value from the correct header("`Authorization"`) and make sure it follows the `Bearer scheme`.
          * Checks if the request header is from `Authorization`. Then checks if the request includes `Authorization: Bearer <token>`.
-         * `authHeader.substring(7)` strips off the 7 characters `"Bearer "` to isolate the raw `JWT string`. **Remember**, the data that we need only start after the 7 characters.("`Bearer "`)
+         * `authHeader.substring(7)` strips off the 7 characters `"Bearer "` to isolate the raw `JWT string`. **Remember**, the data that you need only start after the 7 characters.("`Bearer "`)
          * Wraps `extractUsername(token)` in a try/catch so expired, malformed, or tampered tokens log a warning and pass through unauthenticated (resulting in a clean `401/403` later) instead of crashing the server with a `500` error.
          * Code example:
             ```java
@@ -319,7 +319,7 @@ Let's start with creating the `Jwt tokens`.
 1. `generateToken()`
    * To create the token, you will need to use a HashMap of `String` and `Object` like this "`Map<String, Object>`".
    * This `HashMap` is meant to hold custom extra data you might want to pack inside the `JWT token`—such as `"role": "MANAGER"`, `"department": "Logistics"`, or `"module_warehouse": true`. Put whatever data that you find necessary.
-   * Then we will use a 3rd party `jjwt-api` dependency called `Jwts`(`io.jsonwebtoken.Jwts`). It is the main utility and factory class from the popular `JJWT` (`Java JWT`) library, used to create, sign, parse, and validate `JSON Web Tokens` (`JWTs`).
+   * Then you will use a 3rd party `jjwt-api` dependency called `Jwts`(`io.jsonwebtoken.Jwts`). It is the main utility and factory class from the popular `JJWT` (`Java JWT`) library, used to create, sign, parse, and validate `JSON Web Tokens` (`JWTs`).
    * Then use `.claim()` method which belongs to the `jjwt` library as well. It simply opens the "Claims (Payload) section" of the JWT builder so you can attach `.subject(...)`, `.issuedAt(...)`, `id()`, and `.expiration(...)` before closing that section with `.and()`.
    * Finally, use a key to secure the token using `.signWith()` and close it using `.compact()` method.
    * Code example:
@@ -364,7 +364,7 @@ Let's start with creating the `Jwt tokens`.
 
    * When you are done with the `secretKey`, you are ready to send that value to `.signWith` method.
    * Before you send the `secretKey`, you need to decode that key because Spring doesn't understand that key without being decoded.
-   * So create a function to decode that key and also do the checking that `secretKey` does actually exist. If it doesn't exist, create one.
+   * So create a method to decode that key and also do the checking that `secretKey` does actually exist. If it doesn't exist, create one.
    * Code example:
    ```java
         private SecretKey getKey() {
@@ -394,9 +394,9 @@ Let's start with creating the `Jwt tokens`.
    3. Extract Information
 
       * If you realize in `JwtFilter`, it called a method from `JwtService`. Which is `jwtService.extractUsername(token);`.
-      * So, you will need to create function to extract all the information needed. Which is `username`, `expirationTime`, `tokenStatus` and `role`. You can add more as according to your need.
+      * So, you will need to create method to extract all the information needed. Which is `username`, `expirationTime`, `tokenStatus` and `role`. You can add more as according to your need.
       1. `extractUsername(String token)`
-         * This function will be used to extract the `username`.
+         * This method will be used to extract the `username`.
          * Code example:
          ```java
               public String extractUsername(String token) { 
@@ -404,7 +404,7 @@ Let's start with creating the `Jwt tokens`.
               }
          ```
       2. `extractExpiration`
-         * This function will be used to extract `expiration`.
+         * This method will be used to extract `expiration`.
          * Code example:
          * ```java
               public Date extractExpiration(String token) { 
@@ -412,7 +412,7 @@ Let's start with creating the `Jwt tokens`.
               }
            ```
       3. `extractTokenStatus`
-         * This function will be used to call `extractExpiration` function, then compare with the current date.
+         * This method will be used to call `extractExpiration` method, then compare with the current date.
          * Code example:
          * ```java
               public boolean extractExpirationStatus(String token) { 
@@ -420,7 +420,7 @@ Let's start with creating the `Jwt tokens`.
               }
            ```
       4. `extractRole`
-         * This function will be used to extract `role`.
+         * This method will be used to extract `role`.
          * Code example:
            ```java
               public String extractRole(String token) {
@@ -429,15 +429,15 @@ Let's start with creating the `Jwt tokens`.
               }
            ```
       5. `extractUserId`
-         * This function will be used to extract `userId`.
+         * This method will be used to extract `userId`.
          ```java
             public String extractUserId(String token) {
                   return extractClaim(token, Claims::getId);
               }
          ```
       6. `extractClaim`
-         * If you realize, some of the function that is used to extract data is calling this function.
-         * So you will create this function that accept a String and a functional interface(`Function<Claims, T>`) and return a generic type of data(`T`)
+         * If you realize, some of the method that is used to extract data is calling this method.
+         * So you will create this method that accept a String and a functional interface(`Function<Claims, T>`) and return a generic type of data(`T`)
          * `<T>` is the return type, defined using **Java Generics**. `T`, which might be a short-form for `Type`, acts as a placeholder meaning "any object type" (String, Date, Integer, etc.), determined when the method is called.
          * When writing a return type of type generic, you need to follow a strict Java syntax. Whenever a method introduces a Generic placeholder type (`T`), you MUST declare `<T>` right before the actual return type (`T`).
          * They are not two return types—they have two completely different jobs:
@@ -445,10 +445,10 @@ Let's start with creating the `Jwt tokens`.
            * The second `T` (Actual Return Type): Tells Java, "This method will return an object of whatever type T turns out to be."
          * In Java, `Function<Claims, T>` is a built-in functional interface that takes `Claims` object as input and returns a result of generic type `T`.
            * `Claims` is the input type. In `JWT` libraries, this hold the decoded payload data of a token.
-           * Remember when you use `Claims` in `generateToken()` function to opens the "Claims (Payload) section" of the JWT builder? All the value that is stored in the JWT Builder. Now you will extract that data.
-           * When you are receiving a function like getExpiration,getSubject, etc. That function is originally coming from Claims.
-         * You will need to extract all the claim and assign it to a `Claims`. To do this, it would be better to create another function called `extractAllClaim` and assign the return of that function to a Claims.
-         * Finally, take the function that were passed earlier, use `apply` method with the `Claims` as the passing variable. Then `return` it.
+           * Remember when you use `Claims` in `generateToken()` method to opens the "Claims (Payload) section" of the JWT builder? All the value that is stored in the JWT Builder. Now you will extract that data.
+           * When you are receiving a method like getExpiration,getSubject, etc. That method is originally coming from Claims.
+         * You will need to extract all the claim and assign it to a `Claims`. To do this, it would be better to create another method called `extractAllClaim` and assign the return of that method to a Claims.
+         * Finally, take the method that were passed earlier, use `apply` method with the `Claims` as the passing variable. Then `return` it.
          * Code example:
          ```java
               public <T> T extractClaim(String token, Function<Claims, T> claimResolver) {
@@ -457,12 +457,12 @@ Let's start with creating the `Jwt tokens`.
               }
          ```
       7. `extractAllClaim`
-         * This is the real function that extract all the information from `Claims`.
-         * For this function, you will need to receive a String of `token` from the caller function.
+         * This is the real method that extract all the information from `Claims`.
+         * For this method, you will need to receive a String of `token` from the caller method.
          * You will use `Jwts` from `jjwt` library. First use `parser` method.
-         * Then continue with `verifyWith` and insert the key that we used inside `generatingToken()` function earlier.
+         * Then continue with `verifyWith` and insert the key that you used inside `generatingToken()` method earlier.
          * Followed by `build` method.
-         * Then `parseSignedClaims`. Use the `token` that was passed into the function as the variable to passed into that method.
+         * Then `parseSignedClaims`. Use the `token` that was passed into the method as the variable to passed into that method.
          * Finally `getPayload()` method.
          * Code example:
          ```java
@@ -476,8 +476,8 @@ Let's start with creating the `Jwt tokens`.
          ```
    4. ValidateToken
       
-      * What this function do is to validate the `token` against a `UserDetails` object to see if the username is the same and if the token has not expired. 
-      * So create a function that return a boolean and accept a `token` and a `UserDetails` object.
+      * What this method do is to validate the `token` against a `UserDetails` object to see if the username is the same and if the token has not expired. 
+      * So create a method that return a boolean and accept a `token` and a `UserDetails` object.
       * First you will need to extract the `username` from the `token`.
       * Then check if that `username` is equals to the `username` from `UserDetails`.
       * Finally, you need to check if the token is expired by calling `extractExpirationStatus`
