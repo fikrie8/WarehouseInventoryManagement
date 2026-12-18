@@ -204,7 +204,7 @@ public class RedisCacheIntegrationTest {
         inboundReq.setRemarks("Cache eviction test");
 
         ResponseEntity<RequestRespondInbound> inboundResponse = restTemplate.exchange(
-                "/inbound/register",
+                "/inbound/register-inbound/single-upload",
                 HttpMethod.POST,
                 new HttpEntity<>(inboundReq, authHeaders()),
                 RequestRespondInbound.class

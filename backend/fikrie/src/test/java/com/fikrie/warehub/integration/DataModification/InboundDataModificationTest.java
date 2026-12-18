@@ -144,7 +144,7 @@ public class InboundDataModificationTest {
                     headers.setBearerAuth(managerToken);
                     headers.setContentType(MediaType.APPLICATION_JSON);
                     ResponseEntity<RequestRespondInbound> response = restTemplate.exchange(
-                            "/inbound/register",
+                            "/inbound/register-inbound/single-upload",
                             HttpMethod.POST,
                             new HttpEntity<>(requestPayload, headers),
                             RequestRespondInbound.class

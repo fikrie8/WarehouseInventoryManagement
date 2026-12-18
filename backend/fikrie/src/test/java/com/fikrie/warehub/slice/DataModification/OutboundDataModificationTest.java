@@ -72,7 +72,7 @@ public class OutboundDataModificationTest {
         respond.setQuantity(100);
 
         when(outboundService.registerOutbound(any())).thenReturn(respond);
-        mockMvc.perform(post("/outbound/register")
+        mockMvc.perform(post("/outbound/register-outbound/single-upload")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(requestPayload)))
                 .andExpect(status().isOk())

@@ -132,7 +132,7 @@ public class OutboundDataModificationTest {
         headers.setBearerAuth(managerToken);
         headers.setContentType(MediaType.APPLICATION_JSON);
         ResponseEntity<RequestRespondOutbound> response = restTemplate.exchange(
-                "/outbound/register",
+                "/outbound/register-outbound/single-upload",
                 HttpMethod.POST,
                 new HttpEntity<>(requestPayload, headers),
                 RequestRespondOutbound.class
@@ -168,7 +168,7 @@ public class OutboundDataModificationTest {
                     headers.setBearerAuth(managerToken);
                     headers.setContentType(MediaType.APPLICATION_JSON);
                     ResponseEntity<RequestRespondOutbound> response = restTemplate.exchange(
-                            "/outbound/register",
+                            "/outbound/register-outbound/single-upload",
                             HttpMethod.POST,
                             new HttpEntity<>(requestPayload, headers),
                             RequestRespondOutbound.class

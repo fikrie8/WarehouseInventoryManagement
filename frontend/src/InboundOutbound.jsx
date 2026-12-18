@@ -66,7 +66,7 @@ const InboundOutbound = ({ user }) => {
                     Authorization: `Bearer ${token}` 
                 } 
             };
-            const endpoint = subTab === 'inbound' ? 'inbound/register' : 'outbound/register';
+            const endpoint = subTab === 'inbound' ? 'inbound/register-inbound/single-upload' : 'outbound/register-outbound/single-upload';
             const response = await axios.post(`/api/${endpoint}`, formData, config);
             if (response.data.statusCode == 200) {
                 alert(`${subTab.toUpperCase()} successfully recorded!`);

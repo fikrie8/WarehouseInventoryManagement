@@ -29,7 +29,7 @@ public class InboundController {
         return ResponseEntity.ok(inboundService.getAllInbound());
     }
 
-    @PostMapping("/register")
+    @PostMapping("/register-inbound/single-upload")
     public ResponseEntity<RequestRespondInbound> registerInbound(@RequestBody RequestRespondInbound requestRespondInbound) {
         return ResponseEntity.ok(inboundService.registerInbound(requestRespondInbound));
     }

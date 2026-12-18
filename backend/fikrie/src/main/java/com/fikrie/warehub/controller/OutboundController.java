@@ -29,7 +29,7 @@ public class OutboundController {
         return ResponseEntity.ok(outboundService.getAllOutbound());
     }
 
-    @PostMapping("/register")
+    @PostMapping("/register-outbound/single-upload")
     public ResponseEntity<RequestRespondOutbound> registerOutbound(@RequestBody RequestRespondOutbound requestRespondOutbound) {
         return ResponseEntity.ok(outboundService.registerOutbound(requestRespondOutbound));
     }

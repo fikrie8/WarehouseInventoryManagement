@@ -72,7 +72,7 @@ public class InboundDataModificationTest {
         respond.setQuantity(100);
 
         when(inboundService.registerInbound(any())).thenReturn(respond);
-        mockMvc.perform(post("/inbound/register")
+        mockMvc.perform(post("/inbound/register-inbound/single-upload")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(requestPayload)))
                 .andExpect(status().isOk())
