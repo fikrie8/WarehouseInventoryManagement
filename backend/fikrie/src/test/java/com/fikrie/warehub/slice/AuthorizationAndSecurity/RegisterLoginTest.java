@@ -19,6 +19,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -86,6 +87,11 @@ public class RegisterLoginTest {
 		@Bean
 		public UserRepo userRepo() {
 			return Mockito.mock(UserRepo.class);
+		}
+
+		@Bean
+		public StringRedisTemplate stringRedisTemplate() {
+			return Mockito.mock(StringRedisTemplate.class);
 		}
 	}
 	// =========================================================================

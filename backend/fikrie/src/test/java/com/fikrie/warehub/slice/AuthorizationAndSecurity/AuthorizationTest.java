@@ -1,5 +1,6 @@
 package com.fikrie.warehub.slice.AuthorizationAndSecurity;
 
+import com.fikrie.warehub.config.RateLimitFilter;
 import com.fikrie.warehub.controller.*;
 import com.fikrie.warehub.config.SecurityConfig;
 import com.fikrie.warehub.config.JwtFilter;
@@ -47,6 +48,9 @@ public class AuthorizationTest {
     private JwtFilter jwtFilter;
 
     @MockitoBean
+    private RateLimitFilter rateLimitFilter;
+
+    @MockitoBean
     private UserDetailsService userDetailsService;
 
     @MockitoBean
@@ -63,7 +67,7 @@ public class AuthorizationTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        // FORCE the mock JwtFilter to act as a pass-through filter so Spring Security runs the FilterChain rules!
+        // FORCE the mock JwtFilter & RateLimitFilter to act as a pass-through filter so Spring Security runs the FilterChain rules!
         doAnswer(invocation -> {
             HttpServletRequest request = invocation.getArgument(0);
             HttpServletResponse response = invocation.getArgument(1);
@@ -71,6 +75,14 @@ public class AuthorizationTest {
             chain.doFilter(request, response);
             return null;
         }).when(jwtFilter).doFilter(any(), any(), any());
+
+        doAnswer(invocation -> {
+            HttpServletRequest request = invocation.getArgument(0);
+            HttpServletResponse response = invocation.getArgument(1);
+            FilterChain chain = invocation.getArgument(2);
+            chain.doFilter(request, response);
+            return null;
+        }).when(rateLimitFilter).doFilter(any(), any(), any());
     }
 
     /* =========================================================================================

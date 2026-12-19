@@ -1,6 +1,7 @@
 package com.fikrie.warehub.slice.DataModification;
 
 import com.fikrie.warehub.config.JwtFilter;
+import com.fikrie.warehub.config.RateLimitFilter;
 import com.fikrie.warehub.config.SecurityConfig;
 import com.fikrie.warehub.controller.InventoryController;
 import com.fikrie.warehub.datatransferobject.RequestRespondInventory;
@@ -40,6 +41,9 @@ public class InventoryDataModificationTest {
     private JwtFilter jwtFilter;
 
     @MockitoBean
+    private RateLimitFilter rateLimitFilter;
+
+    @MockitoBean
     private MyUserDetailService myUserDetailService;
 
     @MockitoBean
@@ -56,6 +60,14 @@ public class InventoryDataModificationTest {
             chain.doFilter(request, response);
             return null;
         }).when(jwtFilter).doFilter(any(), any(), any());
+
+        doAnswer(invocation -> {
+            HttpServletRequest request = invocation.getArgument(0);
+            HttpServletResponse response = invocation.getArgument(1);
+            FilterChain chain = invocation.getArgument(2);
+            chain.doFilter(request, response);
+            return null;
+        }).when(rateLimitFilter).doFilter(any(), any(), any());
     }
 
     @Test

@@ -19,11 +19,13 @@ import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.io.ByteArrayResource;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.*;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 
 import java.io.ByteArrayOutputStream;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -49,6 +51,9 @@ public class InventoryBulkRegistrationTest {
     @Autowired
     private OutboundRepo outboundRepo;
 
+    @Autowired
+    private StringRedisTemplate redisTemplate;
+
     /* Need to delete inbound & outbound before able to delete inventory*/
     @BeforeEach
     void cleanUpDatabase() {
@@ -56,7 +61,9 @@ public class InventoryBulkRegistrationTest {
         inboundRepo.deleteAll();
         outboundRepo.deleteAll();
         inventoryRepo.deleteAll();
+        clearRateLimit();
     }
+
 
     private byte[] createTestExcelFile(String scenario) throws Exception {
         try (Workbook workbook = new XSSFWorkbook();
@@ -214,4 +221,12 @@ public class InventoryBulkRegistrationTest {
         assertThat(inventoryRepo.findBySku("SKU-BULK-002")).isEmpty();
         assertThat(inventoryRepo.count()).isZero();
     }
+
+    private void clearRateLimit(){
+        Set<String> rateLimitKeys = redisTemplate.keys("rate_limit:*");
+        if (rateLimitKeys != null && !rateLimitKeys.isEmpty()) {
+            redisTemplate.delete(rateLimitKeys);
+        }
+    }
+
 }
