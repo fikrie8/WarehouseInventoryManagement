@@ -5,6 +5,7 @@ node_modules/
 dist/
 dist-ssr/
 build/
+backups/
 
 # Local environment variables (Never push API URLs or secrets)
 .env

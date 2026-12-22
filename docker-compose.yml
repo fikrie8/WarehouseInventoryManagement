@@ -46,6 +46,38 @@ services:
       timeout: 5s
       retries: 5
 
+  db-backup:
+    image: alpine:3.20
+    container_name: warehub_db_backup
+    depends_on:
+      auth-db:
+        condition: service_healthy
+      warehouse-db:
+        condition: service_healthy
+    environment:
+      - TZ=Asia/Kuala_Lumpur
+      - WAREHOUSE_DB_HOST=warehouse-db
+      - WAREHOUSE_DB_NAME=${WAREHOUSE_DB_NAME:-warehouse_db}
+      - WAREHOUSE_DB_USERNAME=${WAREHOUSE_DB_USER:-postgres}
+      - WAREHOUSE_DB_PASSWORD=${DB_ROOT_PASSWORD}
+      - AUTH_DB_HOST=auth-db
+      - AUTH_DB_NAME=${AUTH_DB_NAME:-auth_crm_db}
+      - AUTH_DB_USERNAME=root
+      - AUTH_DB_PASSWORD=${DB_ROOT_PASSWORD}
+      - RETENTION_DAYS=7
+    volumes:
+      - ./scripts:/scripts:ro
+      - ./backups:/backups
+    entrypoint: >
+      /bin/sh -c "
+        apk add --no-cache tzdata bash postgresql16-client mysql-client mariadb-connector-c gzip &&
+        tr -d '\\r' < /scripts/backup-databases.sh > /usr/local/bin/backup-databases.sh &&
+        chmod +x /usr/local/bin/backup-databases.sh &&
+        echo '0 2 * * * /bin/bash /usr/local/bin/backup-databases.sh >> /var/log/backup.log 2>&1' > /etc/crontabs/root &&
+        /bin/bash /usr/local/bin/backup-databases.sh &&
+        crond -f -l 2
+      "
+
   backend:
     build: ./backend
     container_name: inventory_backend
