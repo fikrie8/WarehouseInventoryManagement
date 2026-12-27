@@ -37,10 +37,10 @@ const LoginOrRegister = () => {
             let payload = { ...formData };
             if (activeTab === 'register') {
                 const roleMapping = {
-                    'ADMIN': 'ADMIN',
+                    'ADMINISTRATOR': 'ADMIN',
                     'MANAGEMENT': 'MANAGER',
-                    'LOGISTIC': 'LOGISTIC',
-                    'USER': 'USER'
+                    'HUMAN_RESOURCE': 'HUMAN_RESOURCE',
+                    'LOGISTICS': 'USER'
                 };
                 payload.role = roleMapping[formData.department] || 'USER';
             } else {
@@ -146,10 +146,10 @@ const LoginOrRegister = () => {
                                     onChange={handleChange}
                                     required
                                 >
-                                    <option value="ADMIN">Human Resource</option>
+                                    <option value="ADMINISTRATOR">Administrator</option>
                                     <option value="MANAGEMENT">Management</option>
-                                    <option value="LOGISTIC">Logistic</option>
-                                    <option value="USER">User</option>
+                                    <option value="HUMAN_RESOURCE">Human Resource</option>
+                                    <option value="LOGISTICS">Logistics</option>
                                 </select>
                             </div>   
                         )

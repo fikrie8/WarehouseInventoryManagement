@@ -17,7 +17,7 @@ public class ManagerController {
     private final UserService userService;
 
     @GetMapping("/get-user-info/{requestUserId}")
-    @PreAuthorize("#requestUsername == authentication.principal.username or hasAnyAuthority('MANAGER', 'ADMIN')")
+    @PreAuthorize("#requestUsername == authentication.principal.username or hasAnyAuthority('MANAGER', 'ADMIN', 'HUMAN_RESOURCE')")
     public ResponseEntity<RequestRespondUser> getUserInfoById(@PathVariable(required = true) Integer requestUserId) {
         return ResponseEntity.ok(userService.getUserById(requestUserId));
     }
