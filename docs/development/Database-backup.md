@@ -80,8 +80,8 @@ Creating the backup script : `scripts/backup-databases.sh`:
     * TIMESTAMP: timestamp for the file naming 
     * PG_HOST: Hostname for Postgres to connect 
     * PG_PORT: Port for Postgres to connect
-    * PG_DB: Db name for Postgrest to connect
-    * PG_USER: Username for Postgrest to use to connect
+    * PG_DB: Db name for Postgres to connect
+    * PG_USER: Username for Postgres to use to connect
     * export PGPASSWORD: Supplies the password non-interactively so `pg_dump` never pauses for a password prompt inside cron.
     * MYSQL_HOST: Hostname for MySQL to connect
     * MYSQL_PORT: Port for MySQL to connect
@@ -168,7 +168,7 @@ Creating the backup script : `scripts/backup-databases.sh`:
 Write the configuration related to db backup in the `docker-compose` file.
 
 **Things to take note**:
-  * **`mariadb-connector-c` is required on Alpine Linux so `mysqldump` can authenticate with MySQL 8.0's default `caching_sha2_password` plugin.
+  * `mariadb-connector-c` is required on Alpine Linux so `mysqldump` can authenticate with MySQL 8.0's default `caching_sha2_password` plugin.
   * Before copying from the read-only `./scripts` and mount into `/usr/local/bin/backup-databases.sh` using the `<` and `>` command.
   * You need to remove Windows CRLF. You can do so using command `tr -d '\r'`. Windows CRLF, also known as carriage return characters (`\r`) from the script. 
   * Running `tr -d '\r' command` command will save it into a cleaned Unix-compatible version.
@@ -265,8 +265,8 @@ Save in `scripts/restore-databases.sh`. It supports **two recovery modes** depen
    * Set all the necessary variable to connect and run the program:
      * PG_HOST: Hostname for Postgres to connect
      * PG_PORT: Port for Postgres to connect
-     * PG_PRIMARY_DB: Db name for Postgrest to connect
-     * PG_USER: Username for Postgrest to use to connect
+     * PG_PRIMARY_DB: Db name for Postgres to connect
+     * PG_USER: Username for Postgres to use to connect
      * export PGPASSWORD: Supplies the password non-interactively so `pg_dump` never pauses for a password prompt inside cron.
      * MYSQL_HOST: Hostname for MySQL to connect
      * MYSQL_PORT: Port for MySQL to connect
@@ -375,7 +375,7 @@ Save in `scripts/restore-databases.sh`. It supports **two recovery modes** depen
           ;; 
      ```
 
-### 4.Exit the program
+### 4. Exit the program
    * Exit the program if the database is neither postgres nor mysql.
    * Code example:
    ```bash
@@ -401,17 +401,17 @@ Save in `scripts/restore-databases.sh`. It supports **two recovery modes** depen
 
    * **Scenario A:** Zero-Downtime Live Production Recovery (Recommended)
    * Use this whenever the application is live and you need to inspect or recover specific rows without interrupting users:
-     1. Restore the backup into a temporary recovery database:bash
+     1. Restore the backup into a temporary recovery database.
         #### **PostgreSQL side-by-side recovery**
 
-        ```dockerfile
+        ```bash
             MSYS_NO_PATHCONV=1 docker exec -it warehub_db_backup bash -c \
             "tr -d '\r' < /scripts/restore-databases.sh > /tmp/restore.sh && bash /tmp/restore.sh postgres /backups/postgres/<FILENAME>.sql.gz warehouse_db_recovery"
         ```
 
         #### MySQL side-by-side recovery
 
-        ```dockerfile
+        ```bash
             MSYS_NO_PATHCONV=1 docker exec -it warehub_db_backup bash -c \
             "tr -d '\r' < /scripts/restore-databases.sh > /tmp/restore.sh && bash /tmp/restore.sh mysql /backups/mysql/<FILENAME>.sql.gz auth_crm_db_recovery"
         ```
@@ -419,25 +419,25 @@ Save in `scripts/restore-databases.sh`. It supports **two recovery modes** depen
      2. Inspect or copy back only the needed rows:
         * Connect to `warehouse_db_recovery` (via psql or DBeaver), verify the recovered records, and `insert`/`update` only the missing rows into live `warehouse_db`.
 
-        3. Delete the temporary recovery database once finished:bash
-           #### Drop temporary PostgreSQL recovery database
-           ```dockerfile
-               MSYS_NO_PATHCONV=1 docker exec -it warehub_db_backup bash -c \
-               'export PGPASSWORD="$WAREHOUSE_DB_PASSWORD"; psql -h warehouse-db -U postgres -d postgres -c "DROP DATABASE IF EXISTS warehouse_db_recovery;"'
-           ```
+     3. Delete the temporary recovery database once finished.
+        #### Drop temporary PostgreSQL recovery database
+        ```bash
+             MSYS_NO_PATHCONV=1 docker exec -it warehub_db_backup bash -c \
+             'export PGPASSWORD="$WAREHOUSE_DB_PASSWORD"; psql -h warehouse-db -U postgres -d postgres -c "DROP DATABASE IF EXISTS warehouse_db_recovery;"'
+        ```
 
-           #### Drop temporary MySQL recovery database
-           ```dockerfile
-                MSYS_NO_PATHCONV=1 docker exec -it warehub_db_backup bash -c \
-                'mysql -h auth-db -u root -p"$AUTH_DB_PASSWORD" -e "DROP DATABASE IF EXISTS auth_crm_db_recovery;"'
-           ```
+        #### Drop temporary MySQL recovery database
+        ```bash
+             MSYS_NO_PATHCONV=1 docker exec -it warehub_db_backup bash -c \
+             'mysql -h auth-db -u root -p"$AUTH_DB_PASSWORD" -e "DROP DATABASE IF EXISTS auth_crm_db_recovery;"'
+        ```
 
-        * (If you manually updated rows in live warehouse_db, run docker exec -it inventory-redis redis-cli FLUSHALL so the UI immediately reflects the restored data.)
+        * (If you manually updated rows in live warehouse_db, run `docker exec -it inventory-redis redis-cli FLUSHALL` so the UI immediately reflects the restored data.)
 
    * **Scenario B:** Full Disaster-Recovery Overwrite (Staging / Total Outage Only)
    * Use this only when resetting a staging environment or recovering from total data loss:
      * 1. Overwrite primary PostgreSQL database
-       ```dockerfile
+       ```bash
             MSYS_NO_PATHCONV=1 docker exec -it warehub_db_backup bash -c \
             "tr -d '\r' < /scripts/restore-databases.sh > /tmp/restore.sh && bash /tmp/restore.sh postgres /backups/postgres/<FILENAME>.sql.gz"
        ```
