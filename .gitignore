@@ -6,6 +6,7 @@ dist/
 dist-ssr/
 build/
 backups/
+target/
 
 # Local environment variables (Never push API URLs or secrets)
 .env
@@ -32,6 +33,10 @@ pnpm-debug.log*
 *.njsproj
 *.sln
 *.sw?
+
+# Auto-generated Postman local workspace files
+postman/
+.postman/
 
 # OS generated files
 .DS_Store
