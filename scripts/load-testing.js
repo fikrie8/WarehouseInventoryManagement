@@ -23,6 +23,7 @@ export const options = {
     http_req_duration: ['p(95)<250'],
     'http_req_duration{phase:setup}': ['p(95)<500'],
     'http_req_duration{phase:load}': ['p(95)<250'],
+    'http_req_duration{phase:teardown}': ['p(95)<250'],
     'http_req_failed{phase:load}': ['rate<0.01'],
     'http_req_duration{role:warehouse}': ['p(95)<250'],
     'http_req_duration{role:management}': ['p(95)<300'],
@@ -129,10 +130,11 @@ export function setup() {
     );
   }
 
-  return tokens;
+  return { adminToken, tokens};
 }
 
-export default function (tokens) {
+export default function (data) {
+  const tokens = data.tokens;
   const roll = Math.random(); // 0.00 to 1.00
 
   // 1. 80% Traffic: Warehouse Floor Workers (Inventory Reads + Inbound Receipts)
@@ -199,4 +201,60 @@ export default function (tokens) {
   }
 
   sleep(1.5);
+}
+
+export function teardown(data) {
+  const adminToken = data && data.adminToken;
+  if (!adminToken) return;
+
+  const makeParams = (ipSuffix) => ({
+    headers: {
+      Authorization: `Bearer ${adminToken}`,
+      'Content-Type': 'application/json',
+      'X-Forwarded-For': `10.53.${Math.floor(ipSuffix / 250)}.${(ipSuffix % 250) + 1}`,
+    },
+    tags: { phase: 'teardown' },
+  });
+
+  // 1. Delete LOAD-IN-* inbound records first (before deleting parent SKUs)
+  const inListRes = http.get(`${BASE_URL}/inbound/get-all`, makeParams(1));
+  if (inListRes.status === 200) {
+    const body = inListRes.json();
+    const inbounds = body.inboundList || body.listOfInbound || body.data || [];
+    if (Array.isArray(inbounds)) {
+      inbounds
+          .filter((item) => item.reference && item.reference.startsWith('LOAD-IN-'))
+          .forEach((item, idx) => {
+            http.del(`${BASE_URL}/inbound/delete/${item.id}`, null, makeParams(idx + 2));
+          });
+    }
+  }
+
+  // 2. Delete SKU-LOAD-* inventory items
+  const invListRes = http.get(`${BASE_URL}/inventory/get-all-inventory`, makeParams(200));
+  if (invListRes.status === 200) {
+    const body = invListRes.json();
+    const items = body.inventoryList || body.listOfInventory || body.data || [];
+    if (Array.isArray(items)) {
+      items
+          .filter((item) => item.sku && item.sku.startsWith('SKU-LOAD-'))
+          .forEach((item, idx) => {
+            http.del(`${BASE_URL}/inventory/delete-inventory/${item.id}`, null, makeParams(idx + 201));
+          });
+    }
+  }
+
+  // 3. Delete Load* test user accounts
+  const userListRes = http.get(`${BASE_URL}/admin/get-user-info/all`, makeParams(240));
+  if (userListRes.status === 200) {
+    const body = userListRes.json();
+    const users = body.listOfUsers || body.userList || body.data || [];
+    if (Array.isArray(users)) {
+      users
+          .filter((u) => u.username && u.username.startsWith('Load'))
+          .forEach((u, idx) => {
+            http.del(`${BASE_URL}/admin/delete-user/${u.id}`, null, makeParams(idx + 241));
+          });
+    }
+  }
 }

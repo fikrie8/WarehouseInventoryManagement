@@ -10,20 +10,19 @@
 ## Table of Contents
 * [1. Introduction: What Is Load Testing & Why WareHub Uses It](#1-introduction-what-is-load-testing--why-warehub-uses-it)
 * [2. Real-Life Analogy: Stress-Testing a Warehouse Before Peak Shift](#2-real-life-analogy-stress-testing-a-warehouse-before-peak-shift)
-* [3. Writing the Load-Testing Script (`scripts/load-testing.js`)](#3-writing-the-load-testing-script-scriptsload-testingjs)
-    * [1. Imports & Declaring Generic Variables](#1-imports--declaring-generic-variables)
-    * [2. Setting the Traffic Stages (`options`) and Thresholds](#2-setting-the-traffic-stages-options-and-thresholds)
+* [3. Writing the Load-Testing Script](#3-writing-the-load-testing-script)
+    * [1. Imports, Declaring the Generic Variable](#1-imports-declaring-the-generic-variable)
+    * [2. Setting the Traffic Stages (Options) and Threshold](#2-setting-the-traffic-stages-options-and-threshold)
     * [3. Helper Functions: `loginUser()` & `ensureUserAndGetToken()`](#3-helper-functions-loginuser--ensureuserandgettoken)
     * [4. Setting Up the Whole Process (One-Time Preparation)](#4-setting-up-the-whole-process-one-time-preparation)
-    * [5. Executing Multi-Role Traffic (`export default function (tokens)`)](#5-executing-multi-role-traffic-export-default-function-tokens)
-    * [6. What Is Round-Robin Assignment?](#6-what-is-round-robin-assignment)
-    * [7. Workload Modeling: Why the 80 / 10 / 10 Traffic Split Is Designed This Way](#7-workload-modeling-why-the-80--10--10-traffic-split-is-designed-this-way)
+    * [5. Execute Multi-Role Traffic (`export default function (tokens)`)](#5-execute-multi-role-traffic-export-default-function-tokens)
+    * [6. Automatic Post-Test Cleanup (`export function teardown(data)`)](#6-automatic-post-test-cleanup-export-function-teardowndata)
+    * [7. What Is Round Robin Assignment](#7-what-is-round-robin-assignment)
+    * [8. Workload Modeling: Why the 80 / 10 / 10 Traffic Split Is Designed This Way](#8-workload-modeling-why-the-80--10--10-traffic-split-is-designed-this-way)
 * [4. Real Bottlenecks Uncovered & Solved During Load Testing](#4-real-bottlenecks-uncovered--solved-during-load-testing)
 * [5. Expected Results & How to Read the k6 Terminal Output](#5-expected-results--how-to-read-the-k6-terminal-output)
-    * [1. Reading the `THRESHOLDS` Section](#1-reading-the-thresholds-section)
-    * [2. Reading the `TOTAL RESULTS` (`checks` & `HTTP`) Section](#2-reading-the-total-results-checks--http-section)
-    * [3. Reading `EXECUTION` & Calculating Requests Per Minute](#3-reading-execution--calculating-requests-per-minute)
 * [6. How to Run the Load Test & Clean Up Test Data](#6-how-to-run-the-load-test--clean-up-test-data)
+
 
 ---
 
@@ -64,6 +63,7 @@ To write the 3 phase, you will need to use a specific naming. This table will he
 | **`export const options = { ... }`**   | The k6 engine reads this first, before running any code.                                                                | Configures the test rules (`setupTimeout`, `stages`, and `thresholds`).             |
 | **`export function setup()`**          | The k6 engine calls this once after reading `options`.                                                                  | Prepares test data (logs in, creates SKUs/users) and returns `tokens`.              |
 | **`export default function (tokens)`** | The k6 engine calls this hundreds of times across your Virtual Users (VUs), passing in the tokens returned by `setup()`.| Runs the actual warehouse/manager/HR traffic loop according to the stages schedule. |
+|**`export function teardown(data)`**    | The k6 engine calls this once after reading `default function()`                                                        | Clear all the data that was created during the `setup()` phase earlier.             |
 
 To read the full documents regarding the k6 library, [See here](https://grafana.com/docs/k6/latest/using-k6/)
 
@@ -103,7 +103,7 @@ To read the full documents regarding the k6 library, [See here](https://grafana.
 
 ---
 
-### 2. Setting the traffic stages(Options) and threshold
+### 2. Setting the traffic stages (Options) and threshold
   * You will need to declare this part using `export const options`. See the table at the early section to understand more.
   * Inside this function, you will be able to set the timeout for the setup phase, the traffic stages for the whole process, and the threshold.
   * To set the timeout, use `setupTimeout:` and assign the value. It is a fixed name used inside this function.
@@ -116,6 +116,7 @@ To read the full documents regarding the k6 library, [See here](https://grafana.
   * After that, you can set other key pairs using a tag. Example:
     * `http_req_duration{phase:setup}: ['p(95)<600']`:
     * `http_req_duration{phase:load}: ['p(95)<100']`:
+    * `http_req_duration{phase:teardown}: ['p(95)<250']`,
     * `http_req_failed{phase:load}: ['rate<0.10']`:
   * Code example:
     ```javascript
@@ -130,6 +131,7 @@ To read the full documents regarding the k6 library, [See here](https://grafana.
            http_req_duration: ['p(95)<250'],
            'http_req_duration{phase:setup}': ['p(95)<500'],
            'http_req_duration{phase:load}': ['p(95)<250'],
+           'http_req_duration{phase:teardown}': ['p(95)<250'],
            'http_req_failed{phase:load}': ['rate<0.01'],
            'http_req_duration{role:warehouse}': ['p(95)<250'],
            'http_req_duration{role:management}': ['p(95)<300'],
@@ -262,7 +264,7 @@ To read the full documents regarding the k6 library, [See here](https://grafana.
 
 ---
 
-### 4. Setting up the whole process(One-Time Preparation)
+### 4. Setting up the whole process (One-Time Preparation)
    * You will need to declare this part using `export function setup()`. See the table at the early section to understand more.
    * `setup()` runs **once** before any Virtual User starts.
    * First, you should try to log in as admin user. If it fails, you should throw and error and exit.
@@ -322,7 +324,7 @@ To read the full documents regarding the k6 library, [See here](https://grafana.
                 );
             }
         
-            return tokens;
+            return { adminToken, tokens};
         }
    ```
 
@@ -332,7 +334,7 @@ To read the full documents regarding the k6 library, [See here](https://grafana.
    * You will need to declare this part using `export default function`. See the table at the early section to understand more.
    * For this phase, based on how much Virtual User that you set, every Virtual User will run this function concurrently and repeatedly until the 90-second schedule that you set in the options phase ends.
    * To make this happen like a real operation traffic. You make some random number, and that number will be used to determine which API will be called.
-   * To set which number should call which API, you will follow `Workload Modeling`. To understand what it is about, read [here](#7-workload-modeling-why-the-80--10--10-traffic-split-is-designed-this-way)
+   * To set which number should call which API, you will follow `Workload Modeling`. To understand what it is about, read [here](#8-workload-modeling-why-the-80--10--10-traffic-split-is-designed-this-way)
    * So, based on the Modeling, you will set:
        * 0.00 to 0.79 (80% chance): Simulates a warehouse floor worker reading the inventory list (GET /inventory/get-all-inventory) and, 25% of the time, recording an inbound stock receipt (POST /inbound/register-inbound/single-upload) on their assigned SKU (SKU-LOAD-${__VU}).
        * 0.80 to 0.89 (10% chance): Simulates a manager checking the daily report (GET /inventory/analysis/daily-report).
@@ -340,9 +342,9 @@ To read the full documents regarding the k6 library, [See here](https://grafana.
    * To start implementing the API(GET) call, you need to start by getting the array token that was passed from `function setup()`.
    * Select 1 of the token based on which API call. If it's warehouse, then select the warehouse key(`tokens.warehouse[]`). If it's management, then select the management key(`tokens.management[]`). If it's hr, then select hr key(`tokens.hr[]`).
    * After selecting the department key, you will need to know which index should be used from the token array. While doing this, you also need to know which Virtual User is running. To get the Virtual User, you can use `__VU` to get the Virtual User ID.
-   * Use `Round-Robin Assignment via Modulo Indexing` to determine the index. To know more about Round Robin Assignment, read [here](#6-What-is-Round-Robin-Assignment).
+   * Use `Round-Robin Assignment via Modulo Indexing` to determine the index. To know more about Round Robin Assignment, read [here](#7-What-is-Round-Robin-Assignment).
    * After you know which index to use, set the index to the token's array. From that array, you will get a specific JWT token for a specific user.
-   * The next step is the set the header's params to used when sending the http request. The params will be:
+   * The next step is to set the header's params that will be used when sending the http request. The params will be:
        * Authorization: To set the Bearer with JWT token.
        * Content-Type: Set the content type to `application/json`.
        * X-Forward-For: Set the device Ip address.
@@ -356,7 +358,8 @@ To read the full documents regarding the k6 library, [See here](https://grafana.
    * 1 thing not to forget. You need to add `sleep()` at least for 1.5 sec at the end of the `default function` so that every send and read request look more like human behaviour.
    * Code example:
    ```javascript
-        export default function (tokens) {
+        export default function (data) {
+            const tokens = data.tokens;
             const roll = Math.random(); // 0.00 to 1.00
         
             // 1. 80% Traffic: Warehouse Floor Workers (Inventory Reads + Inbound Receipts)
@@ -425,8 +428,102 @@ To read the full documents regarding the k6 library, [See here](https://grafana.
             sleep(1.5);
         }
    ```
+### 6. Automatic Post-Test Cleanup (`export function teardown(data)`)
 
-### 6. What is Round Robin Assignment
+   * Without automated cleanup, every load test leaves behind hundreds of synthetic `LOAD-IN-*` inbound receipts, `35` `SKU-LOAD-*` inventory items, and `45` `Load*` user accounts in PostgreSQL and MySQL—polluting live dashboards and daily reports.
+
+   * Just like k6 calls `setup()` automatically before the test starts, k6 calls **`export function teardown(data)`** automatically right after all Virtual Users finish:
+       1. **Receives `adminToken` from `setup()`:** `setup()` returns `{ adminToken, tokens }`, and k6 passes that `data` object into `teardown(data)` so cleanup requests can authenticate as `admin`.
+       2. **Tags Requests with `{ phase: 'teardown' }`:** Keeps cleanup HTTP calls completely separate from `{ phase: 'load' }` SLA latency and error metrics.
+       3. **Deletes in Foreign-Key Safe Order:**
+           * **First (`DELETE /inbound/delete/{id}`):** Removes all `LOAD-IN-*` inbound ledger rows before deleting their parent inventory items.
+           * **Second (`DELETE /inventory/delete-inventory/{id}`):** Removes all `SKU-LOAD-*` test items from PostgreSQL (and triggers `@CacheEvict` on Redis).
+           * **Third (`DELETE /admin/delete-user/{id}`):** Removes all `LoadStaff*`, `LoadMgr*`, and `LoadHr*` accounts from MySQL.
+
+#### Create a function helper to always randomize the ip source when setting the headers
+   * Look at this helper line inside `teardown(data)`:
+   ```javascript
+    const makeParams = (ipSuffix) => ({
+      headers: {
+        Authorization: `Bearer ${adminToken}`,
+        'Content-Type': 'application/json',
+        'X-Forwarded-For': `10.53.${Math.floor(ipSuffix / 250)}.${(ipSuffix % 250) + 1}`,
+      },
+      tags: { phase: 'teardown' },
+    });
+   ```
+   * **Where `ipSuffix` comes from:** `ipSuffix` is a **function parameter** (an input number passed into `makeParams(...)` whenever we call it, such as `makeParams(1)` or `makeParams(idx + 2)`). You do not declare it with `let` or `const` because JavaScript creates it automatically when the arrow function `(ipSuffix) => ...` runs.
+   * **Why we need it (`RateLimitFilter` protection):** During a 90-second load test, k6 creates ~300 `LOAD-IN-*` rows, 35 SKUs, and 45 users (~380 `DELETE` requests total). Because `RateLimitFilter` blocks any single IP address after `100 requests/minute` (`general` bucket), sending all 380 deletes from one static IP would trigger `429 Too Many Requests` halfway through cleanup.
+   * **How the math converts `ipSuffix` into unique IP addresses:**
+      * `Math.floor(ipSuffix / 250)` calculates the **3rd IP number** (steps up by `1` every 250 requests: `0`, `1`, `2`...).
+      * `(ipSuffix % 250) + 1` uses Modulo Indexing to cycle the **4th IP number** cleanly from `1` to `250`.
+      * For example: `makeParams(1)` produces `10.53.0.2`, `makeParams(250)` produces `10.53.1.1`, and `makeParams(300)` produces `10.53.1.51`—giving every cleanup request a valid, unique IP address so all 380 deletes succeed without hitting rate limits.
+
+#### Delete the data by sequence.
+   * When doing the looping to delete the data(inbound/user/inventory). Remember that inbound/outbound table are bound to inventory table. When deleting these data, the sequence must be inbound/outbound first, then only the inventory.
+   * User is not connected to any other table. There is no requirement for the user to follow any sequence.
+   * Code Example (`teardown(data)`)
+   ```javascript
+    export function teardown(data) {
+      const adminToken = data && data.adminToken;
+      if (!adminToken) return;
+    
+      const makeParams = (ipSuffix) => ({
+        headers: {
+          Authorization: `Bearer ${adminToken}`,
+          'Content-Type': 'application/json',
+          'X-Forwarded-For': `10.53.${Math.floor(ipSuffix / 250)}.${(ipSuffix % 250) + 1}`,
+        },
+        tags: { phase: 'teardown' },
+      });
+    
+      // 1. Delete LOAD-IN-* inbound records first (before deleting parent SKUs)
+      const inListRes = http.get(`${BASE_URL}/inbound/get-all`, makeParams(1));
+      if (inListRes.status === 200) {
+        const body = inListRes.json();
+        const inbounds = body.inboundList || body.listOfInbound || body.data || [];
+        if (Array.isArray(inbounds)) {
+          inbounds
+            .filter((item) => item.reference && item.reference.startsWith('LOAD-IN-'))
+            .forEach((item, idx) => {
+              http.del(`${BASE_URL}/inbound/delete/${item.id}`, null, makeParams(idx + 2));
+            });
+        }
+      }
+    
+      // 2. Delete SKU-LOAD-* inventory items
+      const invListRes = http.get(`${BASE_URL}/inventory/get-all-inventory`, makeParams(200));
+      if (invListRes.status === 200) {
+        const body = invListRes.json();
+        const items = body.inventoryList || body.listOfInventory || body.data || [];
+        if (Array.isArray(items)) {
+          items
+            .filter((item) => item.sku && item.sku.startsWith('SKU-LOAD-'))
+            .forEach((item, idx) => {
+              http.del(`${BASE_URL}/inventory/delete-inventory/${item.id}`, null, makeParams(idx + 201));
+            });
+        }
+      }
+    
+      // 3. Delete Load* test user accounts
+      const userListRes = http.get(`${BASE_URL}/admin/get-user-info/all`, makeParams(240));
+      if (userListRes.status === 200) {
+        const body = userListRes.json();
+        const users = body.listOfUsers || body.userList || body.data || [];
+        if (Array.isArray(users)) {
+          users
+            .filter((u) => u.username && u.username.startsWith('Load'))
+            .forEach((u, idx) => {
+              http.del(`${BASE_URL}/admin/delete-user/${u.id}`, null, makeParams(idx + 241));
+            });
+        }
+      }
+    }
+   ```
+
+---
+
+### 7. What is Round Robin Assignment
    * Round-Robin: A classic scheduling and load-balancing algorithm (used by Nginx, AWS load balancers, and CPU schedulers) that distributes items or tasks evenly in circular order—1, 2, 3... and back to 1.
    * Modulo Indexing (i % array.length): The exact programming technique used to implement Round-Robin on a fixed-size list or array, because dividing by the list's length and taking the remainder (%) always wraps neatly back to 0 when it reaches the end.
 
@@ -452,7 +549,7 @@ To read the full documents regarding the k6 library, [See here](https://grafana.
        * Prevents undefined / Out-of-Bounds Crashes: No matter how high you raise target VUs in stages (even 500 VUs sharing 35 tokens), the remainder is always guaranteed to be between 0 and 34.
        * Protects Against False Rate-Limiting (429 Too Many Requests): Remember that your RateLimitFilter blocks any single user account after 100 requests/minute. By dealing out 35 distinct JWT tokens (LoadStaff1 through LoadStaff35) in a round-robin circle, each account sends only ~30–40 requests/minute—accurately simulating 35 separate warehouse workers instead of 1 worker spamming the server 1,400 times.
 
-### 7. Workload Modeling: Why the 80 / 10 / 10 Traffic Split Is Designed This Way
+### 8. Workload Modeling: Why the 80 / 10 / 10 Traffic Split Is Designed This Way
 
    * In performance engineering, realistic load tests are never built by hammering a single endpoint at 100% capacity. Instead, engineers design a **Workload Model (Operational Profile)**—a mathematical model of how different user groups actually interact with the system during peak business hours.
 
@@ -496,32 +593,32 @@ Running k6 against WareHub uncovered three real-world concurrency insights:
 
 When the load test passes, k6 prints a summary report with every threshold marked `✓`:
 
-1. Reading the THRESHOLDS Section
+   1. Reading the THRESHOLDS Section
 
-```terminaloutput
-    THRESHOLDS
+   ```terminaloutput
+        THRESHOLDS
+    
+        http_req_duration
+        ✓ 'p(95)<250' p(95)=205.27ms
+    
+          {phase:load}
+          ✓ 'p(95)<250' p(95)=5.27ms
+    
+          {role:hr}
+          ✓ 'p(95)<250' p(95)=5.44ms
+    
+          {role:management}
+          ✓ 'p(95)<300' p(95)=6.43ms
+    
+          {role:warehouse}
+          ✓ 'p(95)<250' p(95)=4.82ms
+    
+        http_req_failed{phase:load}
+        ✓ 'rate<0.01' rate=0.00%
+   ```
 
-    http_req_duration
-    ✓ 'p(95)<250' p(95)=205.27ms
-
-      {phase:load}
-      ✓ 'p(95)<250' p(95)=5.27ms
-
-      {role:hr}
-      ✓ 'p(95)<250' p(95)=5.44ms
-
-      {role:management}
-      ✓ 'p(95)<300' p(95)=6.43ms
-
-      {role:warehouse}
-      ✓ 'p(95)<250' p(95)=4.82ms
-
-    http_req_failed{phase:load}
-    ✓ 'rate<0.01' rate=0.00%
-```
-
-* What p(95) (95th Percentile) Means: Imagine lining up 100 runners from fastest (#1) to slowest (#100) after a race and checking the stopwatch of the 95th runner. p(95) = 5.27ms means 95% of all live requests finished in 5.27 milliseconds or less. Industry engineers prefer p(95) over averages because an average can hide a few users experiencing 10-second freezes.
-* Why {phase:load} (5.27ms) is much faster than overall http_req_duration (205.27ms): The overall metric includes the one-time {phase:setup} logins, which intentionally use slow BCrypt password hashing (~200ms) to protect against brute-force attacks. Once workers are logged in ({phase:load}), Redis caching and indexed queries serve requests in ~4.8ms – 6.4ms.
+   * What p(95) (95th Percentile) Means: Imagine lining up 100 runners from fastest (#1) to slowest (#100) after a race and checking the stopwatch of the 95th runner. p(95) = 5.27ms means 95% of all live requests finished in 5.27 milliseconds or less. Industry engineers prefer p(95) over averages because an average can hide a few users experiencing 10-second freezes.
+   * Why {phase:load} (5.27ms) is much faster than overall http_req_duration (205.27ms): The overall metric includes the one-time {phase:setup} logins, which intentionally use slow BCrypt password hashing (~200ms) to protect against brute-force attacks. Once workers are logged in ({phase:load}), Redis caching and indexed queries serve requests in ~4.8ms – 6.4ms.
 
 2. Reading the TOTAL RESULTS (checks & HTTP) Section
 
@@ -545,11 +642,11 @@ When the load test passes, k6 prints a summary report with every threshold marke
     http_reqs......................: 1654   4.558415/s
 ```
 
-* checks_succeeded: 100.00% (1483 out of 1483): Every single API call during the live test returned HTTP 200 OK—zero 401, 403, 409, 429, or 500 errors.
-* min=751.77µs (0.75ms): The fastest Redis cache hit took less than one-thousandth of a second.
-* med=2.38ms: Half of all live requests finished in 2.38 milliseconds or less.
-* max=28.18ms: Even the single slowest live request (a PostgreSQL inbound write + Redis cache eviction) finished in 28.18 milliseconds.
-* http_req_failed (4.83%) vs. {phase:load} (0.00%): The 80 non-200 responses occurred only during setup() when checking whether SKU-LOAD-1..35 and LoadStaff1..35 already existed in the databases (409 Conflict / 401). During live traffic ({phase:load}), 0 out of 1,483 (0.00%) failed.
+   * checks_succeeded: 100.00% (1483 out of 1483): Every single API call during the live test returned HTTP 200 OK—zero 401, 403, 409, 429, or 500 errors.
+   * min=751.77µs (0.75ms): The fastest Redis cache hit took less than one-thousandth of a second.
+   * med=2.38ms: Half of all live requests finished in 2.38 milliseconds or less.
+   * max=28.18ms: Even the single slowest live request (a PostgreSQL inbound write + Redis cache eviction) finished in 28.18 milliseconds.
+   * http_req_failed (4.83%) vs. {phase:load} (0.00%): The 80 non-200 responses occurred only during setup() when checking whether SKU-LOAD-1..35 and LoadStaff1..35 already existed in the databases (409 Conflict / 401). During live traffic ({phase:load}), 0 out of 1,483 (0.00%) failed.
 
 3. Reading EXECUTION & Calculating Requests Per Minute
 
@@ -561,11 +658,11 @@ When the load test passes, k6 prints a summary report with every threshold marke
     vus_max........................: 35     min=35         max=35
 ```
 
-* vus_max: 35: Up to 35 Virtual Users ran concurrently.
-* iteration_duration: avg=1.5s: Out of every 1.50-second user loop, 1.497s was the intentional sleep(1.5) pause and only 0.003s (3ms) was backend processing time.
-* How Throughput (Requests/Minute) Is Calculated:
-* k6 prints 4.55/s next to http_reqs because it divides total requests by the entire script clock time (including setup() batch sleeps).
-* During the actual 90-second (1.5-minute) live test window, WareHub processed 1,483 requests (1,483 ÷ 1.5 min = 989 requests/minute overall average across ramp-up, peak, and ramp-down), and during the 60-second peak (35 VUs), sustained throughput reached ~1,400–1,680 requests/minute (~23–28 req/s) with 0.00% errors.
+   * vus_max: 35: Up to 35 Virtual Users ran concurrently.
+   * iteration_duration: avg=1.5s: Out of every 1.50-second user loop, 1.497s was the intentional sleep(1.5) pause and only 0.003s (3ms) was backend processing time.
+   * How Throughput (Requests/Minute) Is Calculated:
+   * k6 prints 4.55/s next to http_reqs because it divides total requests by the entire script clock time (including setup() batch sleeps).
+   * During the actual 90-second (1.5-minute) live test window, WareHub processed 1,483 requests (1,483 ÷ 1.5 min = 989 requests/minute overall average across ramp-up, peak, and ramp-down), and during the 60-second peak (35 VUs), sustained throughput reached ~1,400–1,680 requests/minute (~23–28 req/s) with 0.00% errors.
 
 ---
 
