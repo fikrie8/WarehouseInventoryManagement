@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { getErrorMessage } from './utilities/ErrorHandler';
+import { verifyPasswordSecurity } from './utilities/PasswordVerifier';
+import PasswordRequirements from './components/PasswordRequirements';
 
 import './App.css';
 
@@ -9,8 +11,8 @@ const LoginOrRegister = () => {
     
     const [activeTab, setActiveTab] = useState('login');
     const [showReset, setShowReset] = useState(false);
-    const [resetUsername, setResetUsername] = useState('');
-    const [resetPassword, setResetPassword] = useState('');
+    const [resetEmail, setResetEmail] = useState('');
+    const [isSendingReset, setIsSendingReset] = useState(false);
     const navigate = useNavigate();
     
     const [formData, setFormData] = useState({
@@ -49,6 +51,13 @@ const LoginOrRegister = () => {
                     password: formData.password 
                 };
             }
+            if(endpoint == 'register') {
+                const passwordCheck = verifyPasswordSecurity(formData.password);
+                if(!passwordCheck.isValid) {
+                    setMessage("Error: " + passwordCheck.error)
+                    return;
+                }
+            }
             
             const response = await axios.post(`/api/${endpoint}`, payload); 
             if (activeTab === 'login') {
@@ -84,29 +93,26 @@ const LoginOrRegister = () => {
         }
     };
 
-    const handleResetRequest = async () => {
-    try {
-        const response = await axios.put('/api/reset-password', {
-            username: resetUsername,
-            password: resetPassword
-        });
-        if(response.data.statusCode === 200) {
-            alert(response.data.message || "Password has been reset!");
-            setShowReset(false);
-            setResetUsername('');
-            setResetPassword('');
+    const handleResetRequest = async (e) => {
+        e.preventDefault();
+        if (!resetEmail.trim()) return;
+        setIsSendingReset(true);
+        try {
+            const response = await axios.post('/api/forgot-password', {
+                email: resetEmail.trim()
+            });
+            if (response.data.statusCode === 200) {
+                alert(response.data.message || "If an account with that email exists, a password reset link has been sent.");
+                setShowReset(false);
+                setResetEmail('');
+            }
+        } catch (err) {
+            const errorMessage = getErrorMessage(err);
+            alert("Failed to send reset link: " + errorMessage);
+        } finally {
+            setIsSendingReset(false);
         }
-    } catch (err) {
-        if(err.response) {
-            alert("Failed to reset password, Server/API error : " + err.response.data);
-            console.error("Failed to reset password, Server/API error : " + err.response.data);
-        } else {
-            console.error("Failed to reset password, Client error : " + err.message);
-        }
-        setResetUsername('');
-        setResetPassword('');
-    }
-};
+    };
 
     return (
         <div className="login-page-container">
@@ -194,6 +200,9 @@ const LoginOrRegister = () => {
                                 type="password" name="password" className="form-control" 
                                 value={formData.password} onChange={handleChange} required 
                             />
+                            {activeTab === 'register' && (
+                                <PasswordRequirements password={formData.password} />
+                            )}
                         </div>
                         {activeTab === 'login' && (
                             <div className="text-end mb-3">
@@ -217,22 +226,32 @@ const LoginOrRegister = () => {
             {showReset && (
                 <div className="custom-modal-overlay">
                     <div className="custom-modal-content card p-4 shadow">
-                        <h5 className="mb-3">Reset Password</h5>
-                        <p className="text-muted small">Enter your username and new password.</p>
-                        <input 
-                            type="text" 
-                            className="form-control mb-3" 
-                            value={resetUsername}
-                            onChange={(e) => setResetUsername(e.target.value)}/>
-                        <input 
-                            type="password" 
-                            className="form-control mb-3" 
-                            value={resetPassword}
-                            onChange={(e) => setResetPassword(e.target.value)}/>
-                        <div className="d-flex justify-content-end gap-2">
-                            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowReset(false)}>Cancel</button>
-                            <button type="button" className="btn btn-primary btn-sm" onClick={handleResetRequest}>Reset</button>
-                        </div>
+                        <h5 className="mb-2">Reset Password</h5>
+                        <p className="text-muted small mb-3">
+                            Enter your registered email address and we will send you a password reset link (valid for 15 minutes).
+                        </p>
+                        <form onSubmit={handleResetRequest}>
+                            <input
+                                type="email"
+                                className="form-control mb-3"
+                                placeholder="name@company.com"
+                                value={resetEmail}
+                                onChange={(e) => setResetEmail(e.target.value)}
+                                required
+                            />
+                            <div className="d-flex justify-content-end gap-2">
+                                <button
+                                    type="button"
+                                    className="btn btn-secondary btn-sm"
+                                    onClick={() => { setShowReset(false); setResetEmail(''); }}
+                                >
+                                    Cancel
+                                </button>
+                                <button type="submit" className="btn btn-primary btn-sm" disabled={isSendingReset}>
+                                    {isSendingReset ? 'Sending...' : 'Send Reset Link'}
+                                </button>
+                            </div>
+                        </form>
                     </div>
                 </div>
             )}

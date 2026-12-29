@@ -89,7 +89,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
     }
 
     private String resolveCategory(String path) {
-        if (path.endsWith("/login") || path.endsWith("/register") || path.endsWith("/reset-password")) {
+        if (path.endsWith("/login") || path.endsWith("/register") || path.endsWith("/forgot-password") || path.endsWith("/reset-password")) {
             return "auth";
         }
         if (path.contains("/bulk-upload")) {

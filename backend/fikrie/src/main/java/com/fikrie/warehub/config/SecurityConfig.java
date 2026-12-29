@@ -49,7 +49,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(request -> request
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/error").permitAll()
-                        .requestMatchers("/register", "/login", "/reset-password").permitAll()
+                        .requestMatchers("/register", "/login", "/forgot-password", "/reset-password/confirm").permitAll()
                         .requestMatchers("/admin/**").hasAuthority("ADMIN")
                         .requestMatchers("/manager/**").hasAnyAuthority("MANAGER", "ADMIN", "HUMAN_RESOURCE")
                         .requestMatchers("/user/**").hasAnyAuthority("USER", "ADMIN", "MANAGER","HUMAN_RESOURCE")

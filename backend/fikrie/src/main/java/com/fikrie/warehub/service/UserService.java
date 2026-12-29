@@ -1,20 +1,22 @@
 package com.fikrie.warehub.service;
 
+import com.fikrie.warehub.datatransferobject.NotificationEvent;
 import com.fikrie.warehub.datatransferobject.RequestRespondUser;
 import com.fikrie.warehub.model.auth.UserPrinciple;
 import com.fikrie.warehub.model.auth.Users;
 import com.fikrie.warehub.repository.auth.UserRepo;
+import com.fikrie.warehub.util.PasswordVerifier;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.Objects;
+import java.util.*;
 
 @Service
 @Slf4j
@@ -25,8 +27,12 @@ public class UserService {
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
     private BCryptPasswordEncoder encoder = new BCryptPasswordEncoder(12);
+    private final KafkaTemplate<String, NotificationEvent> kafkaTemplate;
+    @Value("${app.frontend.url:http://localhost:5173}")
+    private String frontendUrl;
 
     public RequestRespondUser register(RequestRespondUser userRegistrationRequest) {
+        PasswordVerifier.verifyPasswordSecurity(userRegistrationRequest.getPassword());
         RequestRespondUser requestRespondUser = new RequestRespondUser();
         Users user = new Users();
         user.setUsername(userRegistrationRequest.getUsername());
@@ -67,9 +73,10 @@ public class UserService {
     }
 
     public RequestRespondUser resetPassword(RequestRespondUser requestRespondUserResetPassword) {
+        PasswordVerifier.verifyPasswordSecurity(requestRespondUserResetPassword.getPassword());
         RequestRespondUser requestRespondUser = new RequestRespondUser();
         Users userToResetPassword = userRepo.findByUsername(requestRespondUserResetPassword.getUsername())
-                .orElseThrow(() -> new UsernameNotFoundException("User not found in system for reset-password : " + requestRespondUser.getUsername()));
+                .orElseThrow(() -> new UsernameNotFoundException("User not found in system for reset-password : " + requestRespondUserResetPassword.getUsername()));
         if(Objects.nonNull(requestRespondUserResetPassword.getPassword()) && !requestRespondUserResetPassword.getPassword().isEmpty()) {
             userToResetPassword.setPassword(encoder.encode(requestRespondUserResetPassword.getPassword()));
         }
@@ -174,6 +181,70 @@ public class UserService {
 
         return requestRespondUser;
     }
+
+    public RequestRespondUser initiatePasswordReset(String email) {
+        RequestRespondUser response = new RequestRespondUser();
+
+        // Always return generic 200 OK even if email doesn't exist (prevents email enumeration attacks)
+        userRepo.findByEmail(email).ifPresent(user -> {
+            String token = java.util.UUID.randomUUID().toString();
+            long fifteenMinute = 15L * 60 * 1000;
+            user.setResetToken(token);
+            user.setResetTokenExpiry(new Date(System.currentTimeMillis() + fifteenMinute));
+            userRepo.save(user);
+
+            String resetLink = frontendUrl + "/reset-password?token=" + token;
+
+            NotificationEvent event = NotificationEvent.builder()
+                    .eventId(java.util.UUID.randomUUID().toString())
+                    .eventType("PASSWORD_RESET")
+                    .recipientEmail(user.getEmail())
+                    .recipientName(user.getUsername())
+                    .subject("WareHub — Password Reset Request")
+                    .templateData(Map.of(
+                            "resetLink", resetLink,
+                            "expiryMinutes", "15"
+                    ))
+                    .timestamp(java.time.Instant.now())
+                    .build();
+
+            kafkaTemplate.send("warehub-notifications", user.getEmail(), event);
+            log.info("Published PASSWORD_RESET event to Kafka for email={}", user.getEmail());
+        });
+
+        response.setStatusCode(200);
+        response.setMessage("If an account with that email exists, a password reset link has been sent.");
+        return response;
+    }
+
+    public RequestRespondUser confirmPasswordReset(String token, String newPassword) {
+        PasswordVerifier.verifyPasswordSecurity(newPassword);
+        RequestRespondUser response = new RequestRespondUser();
+
+        if (token == null || token.isBlank()) {
+            throw new IllegalArgumentException("Reset token is required.");
+        }
+
+        Users user = userRepo.findByResetToken(token)
+                .orElseThrow(() -> new IllegalArgumentException("Invalid or already used password reset token."));
+
+        if (user.getResetTokenExpiry() == null || user.getResetTokenExpiry().before(new Date())) {
+            user.setResetToken(null);
+            user.setResetTokenExpiry(null);
+            userRepo.save(user);
+            throw new IllegalArgumentException("Password reset token has expired. Please request a new link.");
+        }
+
+        user.setPassword(encoder.encode(newPassword));
+        user.setResetToken(null);
+        user.setResetTokenExpiry(null);
+        userRepo.save(user);
+
+        response.setStatusCode(200);
+        response.setMessage("Password has been reset successfully. You can now log in.");
+        return response;
+    }
+
 
     private Users checkUserNewInformation(Users requestUpdateUser, Users user) {
         if(Objects.nonNull(requestUpdateUser.getFirstName()) && !requestUpdateUser.getFirstName().isEmpty()) {

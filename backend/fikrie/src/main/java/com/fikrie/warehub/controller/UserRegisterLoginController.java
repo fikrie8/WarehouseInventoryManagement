@@ -7,6 +7,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
 @RestController
 @Slf4j
 @RequiredArgsConstructor
@@ -27,6 +29,16 @@ public class UserRegisterLoginController {
     @PutMapping("/reset-password")
     public ResponseEntity<RequestRespondUser> resetPassword(@RequestBody RequestRespondUser requestRespondUser) {
         return ResponseEntity.ok(userService.resetPassword(requestRespondUser));
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<RequestRespondUser> forgotPassword(@RequestBody Map<String, String> payload) {
+        return ResponseEntity.ok(userService.initiatePasswordReset(payload.get("email")));
+    }
+
+    @PostMapping("/reset-password/confirm")
+    public ResponseEntity<RequestRespondUser> confirmResetPassword(@RequestBody Map<String, String> payload) {
+        return ResponseEntity.ok(userService.confirmPasswordReset(payload.get("token"), payload.get("newPassword")));
     }
 
 }
