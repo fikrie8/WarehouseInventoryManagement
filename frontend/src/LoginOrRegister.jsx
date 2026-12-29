@@ -31,6 +31,20 @@ const LoginOrRegister = () => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
     };
 
+    const handleTabSwitch = (tab) => {
+        setActiveTab(tab);
+        setMessage('');
+        setFormData({
+            username: '',
+            password: '',
+            firstName: '', 
+            lastName: '',
+            department: '',
+            email: '', role: 'USER'
+        });
+    };
+
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         setMessage("");
@@ -125,10 +139,12 @@ const LoginOrRegister = () => {
                     <div className="nav nav-tabs nav-fill">
                         <button 
                             className={`nav-link py-3 ${activeTab === 'login' ? 'active fw-bold' : ''}`} 
-                            onClick={() => setActiveTab('login')}>LOGIN</button>
+                            // onClick={() => setActiveTab('login')}>LOGIN</button>
+                            onClick={() => handleTabSwitch('login')}>LOGIN</button>
                         <button 
                             className={`nav-link py-3 ${activeTab === 'register' ? 'active fw-bold' : ''}`} 
-                            onClick={() => setActiveTab('register')}>REGISTER</button>
+                            // onClick={() => setActiveTab('register')}>REGISTER</button>
+                            onClick={() => handleTabSwitch('register')}>REGISTER</button>
                     </div>
                 </div>
 
