@@ -102,7 +102,7 @@ public class RegisterLoginTest {
 		mockResponse = new RequestRespondUser();
 		Users mockedUserCreated = new Users();
 		mockedUserCreated.setUsername("manager_fikrie");
-		mockedUserCreated.setPassword("hashed_password");
+		mockedUserCreated.setPassword("h@shed_password");
 		mockedUserCreated.setRole("MANAGER");
 		realProductionGeneratedToken = jwtService.generateToken(mockedUserCreated);
 		when(userRepo.findByUsername("manager_fikrie")).thenReturn(Optional.of(mockedUserCreated));
@@ -180,7 +180,7 @@ public class RegisterLoginTest {
 
 		RequestRespondUser nonExistentUserPayload = new RequestRespondUser();
 		nonExistentUserPayload.setUsername("ghost_user");
-		nonExistentUserPayload.setPassword("any_password");
+		nonExistentUserPayload.setPassword("@ny_password");
 
 		// Act & Assert
 		mockMvc.perform(post("/login")
@@ -194,6 +194,7 @@ public class RegisterLoginTest {
 	@Test
 	@DisplayName("PUT /reset-password -> Must pass through real filters and update credentials")
 	void shouldResetPasswordSuccessfully() throws Exception {
+
 		mockResponse.setStatusCode(200);
 		mockResponse.setMessage("Password reset successfully");
 

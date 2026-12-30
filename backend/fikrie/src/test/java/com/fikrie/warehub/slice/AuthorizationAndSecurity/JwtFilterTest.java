@@ -74,7 +74,7 @@ public class JwtFilterTest {
 
         // CREATE A REAL SPRING USER DETAILS OBJECT INSTEAD OF A MOCK
         UserDetails realUserDetails = User.withUsername("John")
-                .password("protected")
+                .password("protected!")
                 .authorities("USER") // Gives it a proper, operational collection
                 .build();
 

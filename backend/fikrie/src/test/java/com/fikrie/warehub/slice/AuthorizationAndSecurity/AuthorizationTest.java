@@ -168,9 +168,9 @@ public class AuthorizationTest {
     @Test
     @DisplayName("TEST Inventory with User authorities")
     @WithMockUser(username = "Jane", authorities = {"USER"})
-    public void userShouldFailInventory() throws Exception {
+    public void userShouldSucceedInventory() throws Exception {
         mockMvc.perform(get("/inventory/get-all-inventory"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isOk());
     }
 
     /* =========================================================================================

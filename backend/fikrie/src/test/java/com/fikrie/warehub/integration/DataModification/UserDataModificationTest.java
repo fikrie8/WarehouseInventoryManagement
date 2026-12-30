@@ -43,7 +43,7 @@ public class UserDataModificationTest {
         existingUser.setDepartment("USER");
         existingUser.setFirstName("John");
         existingUser.setLastName("Doe");
-        existingUser.setPassword("PasswordForJohn");
+        existingUser.setPassword("PasswordForJohn!");
         userRepo.save(existingUser);
         String realToken = jwtService.generateToken(existingUser);
         RequestRespondUser requestPayload = new RequestRespondUser();

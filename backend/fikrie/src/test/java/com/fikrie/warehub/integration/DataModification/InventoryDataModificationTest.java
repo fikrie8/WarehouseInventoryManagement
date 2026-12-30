@@ -61,7 +61,7 @@ public class InventoryDataModificationTest {
         existingUser.setDepartment("MANAGEMENT");
         existingUser.setFirstName("John");
         existingUser.setLastName("Doe");
-        existingUser.setPassword("PasswordForJohn");
+        existingUser.setPassword("PasswordForJohn!");
         userRepo.save(existingUser);
         Inventory existingInventory = new Inventory();
         existingInventory.setName("Camera");

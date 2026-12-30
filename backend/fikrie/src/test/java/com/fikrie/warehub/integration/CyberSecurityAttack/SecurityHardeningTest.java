@@ -64,7 +64,7 @@ public class SecurityHardeningTest {
     void loginWithSqlInjectionRejected() {
         RequestRespondUser maliciousLogin = new RequestRespondUser();
         maliciousLogin.setUsername("admin' OR '1'='1");
-        maliciousLogin.setPassword("anything");
+        maliciousLogin.setPassword("@nything");
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         ResponseEntity<String> response = restTemplate.exchange(

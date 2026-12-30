@@ -37,7 +37,7 @@ public class RegisterLoginTest {
         RequestRespondUser registerPayload = new RequestRespondUser();
         registerPayload.setUsername("John");
         registerPayload.setEmail("John@email.com");
-        registerPayload.setPassword("JohnSecurePassword123");
+        registerPayload.setPassword("JohnSecurePassword@123");
         registerPayload.setRole("USER");
         registerPayload.setDepartment("USER");
         registerPayload.setFirstName("John");
@@ -64,7 +64,7 @@ public class RegisterLoginTest {
         RequestRespondUser setupPayload = new RequestRespondUser();
         setupPayload.setUsername("Jane");
         setupPayload.setEmail("Jane@email.com");
-        setupPayload.setPassword("JaneSecretPassword123");
+        setupPayload.setPassword("JaneSecretPassword@123");
         setupPayload.setRole("MANAGER");
         HttpHeaders registerHeaders = new HttpHeaders();
         registerHeaders.setContentType(MediaType.APPLICATION_JSON);
@@ -76,7 +76,7 @@ public class RegisterLoginTest {
         );
         RequestRespondUser loginPayload = new RequestRespondUser();
         loginPayload.setUsername("Jane");
-        loginPayload.setPassword("JaneSecretPassword123");
+        loginPayload.setPassword("JaneSecretPassword@123");
         HttpHeaders loginHeaders = new HttpHeaders();
         loginHeaders.setContentType(MediaType.APPLICATION_JSON);
         HttpEntity<RequestRespondUser> requestEntity = new HttpEntity<>(loginPayload, loginHeaders);
