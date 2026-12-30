@@ -72,6 +72,6 @@ jobs:
           SPRING_DATA_REDIS_HOST: 127.0.0.1
           SPRING_DATA_REDIS_PORT: 6379
           ADMIN_EMAIL: admin@gmail.com
-          ADMIN_PASSWORD: Admin12345
+          ADMIN_PASSWORD: Admin12345!
           WAREHOUSE_JWT_SECRET: dGhpcy1pcy1hLXNlY3JldC1rZXktZm9yLXRlc3RpbmctYXV0aGVudGljYXRpb24taW50ZWdyYXRpb24=
         run: chmod +x mvnw && ./mvnw clean test -Dsurefire.useFile=false
