@@ -1,8 +1,8 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import LoginOrRegister from './LoginOrRegister';
-import Home from './Home';
 import ProtectedRoute from './ProtectedRoute';
-import ResetPassword from './ResetPassword';
+import LoginOrRegister from './pages/LoginOrRegister';
+import Home from './pages/Home';
+import ResetPassword from './pages/ResetPassword';
 
 function App() {
   return (

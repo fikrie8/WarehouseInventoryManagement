@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from 'recharts';
-import { getErrorMessage } from './utilities/ErrorHandler';
+import { getErrorMessage } from '../utilities/ErrorHandler';
 
 
 const InventoryAnalysis = () => {

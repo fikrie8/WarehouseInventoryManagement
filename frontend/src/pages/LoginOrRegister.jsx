@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
-import { getErrorMessage } from './utilities/ErrorHandler';
-import { verifyPasswordSecurity } from './utilities/PasswordVerifier';
-import PasswordRequirements from './components/PasswordRequirements';
+import { getErrorMessage } from '../utilities/ErrorHandler';
+import { verifyPasswordSecurity } from '../utilities/PasswordVerifier';
+import PasswordRequirements from '../components/PasswordRequirements';
 
-import './App.css';
+import '../App.css';
 
 const LoginOrRegister = () => {
     
@@ -20,7 +20,7 @@ const LoginOrRegister = () => {
         password: '',
         firstName: '',
         lastName: '',
-        department: 'USER',
+        department: 'LOGISTICS',
         email: '',
         role: ''
     });
@@ -39,7 +39,7 @@ const LoginOrRegister = () => {
             password: '',
             firstName: '', 
             lastName: '',
-            department: '',
+            department: 'LOGISTICS',
             email: '', role: 'USER'
         });
     };
@@ -53,10 +53,10 @@ const LoginOrRegister = () => {
             let payload = { ...formData };
             if (activeTab === 'register') {
                 const roleMapping = {
+                    'LOGISTICS': 'USER',
                     'ADMINISTRATOR': 'ADMIN',
                     'MANAGEMENT': 'MANAGER',
-                    'HUMAN_RESOURCE': 'HUMAN_RESOURCE',
-                    'LOGISTICS': 'USER'
+                    'HUMAN_RESOURCE': 'HUMAN_RESOURCE'
                 };
                 payload.role = roleMapping[formData.department] || 'USER';
             } else {
@@ -168,10 +168,10 @@ const LoginOrRegister = () => {
                                     onChange={handleChange}
                                     required
                                 >
+                                    <option value="LOGISTICS">Logistics</option>
                                     <option value="ADMINISTRATOR">Administrator</option>
                                     <option value="MANAGEMENT">Management</option>
                                     <option value="HUMAN_RESOURCE">Human Resource</option>
-                                    <option value="LOGISTICS">Logistics</option>
                                 </select>
                             </div>   
                         )

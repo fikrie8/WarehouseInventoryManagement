@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
-import { getErrorMessage } from './utilities/ErrorHandler';
-import { EXCEL_TEMPLATES } from './config/excelTemplates';
-import { prepareExcelUploadPayload } from './utilities/UploadExcelHandler';
+import { getErrorMessage } from '../utilities/ErrorHandler';
+import { EXCEL_TEMPLATES } from '../config/excelTemplates';
+import { prepareExcelUploadPayload } from '../utilities/UploadExcelHandler';
 
 const InboundOutbound = ({ user }) => {
     const [subTab, setSubTab] = useState('inbound');

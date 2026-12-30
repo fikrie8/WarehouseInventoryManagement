@@ -1,10 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { validateExcelHeader } from './utilities/ExcelValidation';
-import { EXCEL_TEMPLATES } from './config/excelTemplates';
-import { prepareExcelUploadPayload } from './utilities/UploadExcelHandler';
-import { getErrorMessage } from './utilities/ErrorHandler';
-import InventoryAnalysis from './InventoryAnalysis';
+import { EXCEL_TEMPLATES } from '../config/excelTemplates';
+import { prepareExcelUploadPayload } from '../utilities/UploadExcelHandler';
+import { getErrorMessage } from '../utilities/ErrorHandler';
+import InventoryAnalysis from '../components/InventoryAnalysis';
 
 const Inventory = ({ user }) => {
     const [inventory, setInventory] = useState([]);

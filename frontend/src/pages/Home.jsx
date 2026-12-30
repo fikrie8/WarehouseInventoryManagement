@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import UserManagement from './UserManagement';
-import Inventory from './Inventory';
-import InboundOutbound from './InboundOutbound';
-import './App.css';
+import UserManagement from '../components/UserManagement';
+import Inventory from '../components/Inventory';
+import InboundOutbound from '../components/InboundOutbound';
+import '../App.css';
 
 const Home = () => {
     const navigate = useNavigate();

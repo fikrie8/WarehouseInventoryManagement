@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { getErrorMessage } from './utilities/ErrorHandler';
-import { verifyPasswordSecurity } from './utilities/PasswordVerifier';
-import PasswordRequirements from './components/PasswordRequirements';
-import './App.css';
+import { getErrorMessage } from '../utilities/ErrorHandler';
+import { verifyPasswordSecurity } from '../utilities/PasswordVerifier';
+import PasswordRequirements from '../components/PasswordRequirements';
+import '../App.css';
 
 const ResetPassword = () => {
     const [searchParams] = useSearchParams();
@@ -26,7 +26,7 @@ const ResetPassword = () => {
         }
         const passwordCheck = verifyPasswordSecurity(newPassword);
         if (!passwordCheck.isValid) {
-            setStatus({ type: 'danger', text: 'passwordCheck.error'})
+            setStatus({ type: 'danger', text: passwordCheck.error})
             return;
         }
         if (newPassword !== confirmPassword) {
