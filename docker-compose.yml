@@ -73,6 +73,8 @@ services:
         apk add --no-cache tzdata bash postgresql16-client mysql-client mariadb-connector-c gzip &&
         tr -d '\\r' < /scripts/backup-databases.sh > /usr/local/bin/backup-databases.sh &&
         chmod +x /usr/local/bin/backup-databases.sh &&
+        tr -d '\\r' < /scripts/add-leave-days.sh > /usr/local/bin/add-leave-days.sh &&
+        chmod +x /usr/local/bin/add-leave-days.sh &&
         echo '0 2 * * * /bin/bash /usr/local/bin/backup-databases.sh >> /var/log/backup.log 2>&1' > /etc/crontabs/root &&
         /bin/bash /usr/local/bin/backup-databases.sh &&
         crond -f -l 2
@@ -134,7 +136,7 @@ services:
 
   backend:
     build: ./backend
-    container_name: inventory_backend
+    container_name: warehub_backend
     restart: always
     depends_on:
       auth-db:
@@ -161,10 +163,16 @@ services:
       - SPRING_DATA_REDIS_PORT=6379
       - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
       - FRONTEND_URL=${FRONTEND_URL:-http://localhost}
+      - USER_ANNUAL_LEAVE=${USER_ANNUAL_LEAVE:-14}
+      - USER_MEDICAL_LEAVE=${USER_MEDICAL_LEAVE:-14}
+      - MANAGER_ANNUAL_LEAVE=${MANAGER_ANNUAL_LEAVE:-18}
+      - MANAGER_MEDICAL_LEAVE=${MANAGER_MEDICAL_LEAVE:-16}
+      - ADMIN_ANNUAL_LEAVE=${ADMIN_ANNUAL_LEAVE:-21}
+      - ADMIN_MEDICAL_LEAVE=${ADMIN_MEDICAL_LEAVE:-18}
 
   frontend:
     build: ./frontend
-    container_name: inventory_frontend
+    container_name: warehub_frontend
     environment:
       - TZ=Asia/Kuala_Lumpur
     ports:

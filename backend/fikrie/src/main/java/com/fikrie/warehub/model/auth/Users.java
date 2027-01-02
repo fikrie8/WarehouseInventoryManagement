@@ -33,5 +33,9 @@ public class Users {
     private String resetToken;
     @JsonIgnore
     private Date resetTokenExpiry;
+    @Column(name="annual_leave_balance", nullable = false)
+    private int annualLeaveBalance;
+    @Column(name="medical_leave_balance", nullable = false)
+    private int medicalLeaveBalance;
 
 }

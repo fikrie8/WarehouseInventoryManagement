@@ -54,17 +54,48 @@ public class EmailTemplateService {
 
             case "LEAVE_APPLIED" -> """
                 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 24px; border: 1px solid #e0e0e0; border-radius: 8px;">
-                    <h2 style="color: #fd7e14;">WareHub Leave Approval Request</h2>
+                    <h2 style="color: #fd7e14;">New Leave Approval Request</h2>
                     <p>Hi <strong>%s</strong>,</p>
-                    <p><strong>%s</strong> has submitted a leave request for <strong>%s</strong>.</p>
-                    <p><a href="%s">Review Request in WareHub</a></p>
+                    <p><strong>%s</strong> has submitted a leave request:</p>
+                    <ul>
+                        <li><strong>Type:</strong> %s</li>
+                        <li><strong>Dates:</strong> %s</li>
+                        <li><strong>Reason:</strong> %s</li>
+                    </ul>    
+                    <p>Please log in to the Warehub portal to review this request</p>
                 </div>
                 """.formatted(
                     recipient,
-                    data.getOrDefault("employeeName", "An employee"),
-                    data.getOrDefault("leaveDates", "-"),
-                    data.getOrDefault("approvalLink", "#")
+                    data.get("employeeName"),
+                    data.get("leaveType"),
+                    data.get("dateRange"),
+                    data.get("reason")
             );
+
+            case "LEAVE_DECISION" -> {
+                String status = data.getOrDefault("status", "UPDATED");
+                String statusColor = "APPROVED".equalsIgnoreCase(status) ? "#198754" : "#dc3545";
+
+                yield """
+                        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 24px; border: 1px solid #e0e0e0; border-radius: 8px;">
+                            <h2 style="color: #0d6efd;">WareHub Leave Request</h2>
+                            <p>Hi <strong>%s</strong>,</p>
+                            <p>Your <strong>%s</strong> leave request (%s) has been reviewed:</p>
+                            <p style="margin: 20px 0;">
+                                <span style="background-color: %s; color: #ffffff; padding: 8px 16px; border-radius: 6px; font-weight: bold;">
+                                    %s
+                                </span>
+                            </p>
+                            <p style="color: #666; font-size: 13px;">Log in to the WareHub portal to view your full leave history.</p>
+                        </div>
+                        """.formatted(
+                        recipient,
+                        data.getOrDefault("leaveType", "-"),
+                        data.getOrDefault("dateRange", "-"),
+                        statusColor,
+                        status
+                );
+            }
 
             default -> """
                 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 24px;">

@@ -78,6 +78,14 @@ public class RateLimitFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) throws ServletException {
+        String path = request.getServletPath();
+        // Skip JWT validation for SockJS handshake and WebSocket paths
+        return path.startsWith("/ws");
+    }
+
+
     private int resolveLimit(String path) {
         if (path.endsWith("/login") || path.endsWith("/register") || path.endsWith("/reset-password")) {
             return AUTH_LIMIT_PER_MIN;

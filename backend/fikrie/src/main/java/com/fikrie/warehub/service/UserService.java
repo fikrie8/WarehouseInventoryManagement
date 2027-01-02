@@ -5,6 +5,7 @@ import com.fikrie.warehub.datatransferobject.RequestRespondUser;
 import com.fikrie.warehub.model.auth.UserPrinciple;
 import com.fikrie.warehub.model.auth.Users;
 import com.fikrie.warehub.repository.auth.UserRepo;
+import com.fikrie.warehub.util.LeaveQuotaHelper;
 import com.fikrie.warehub.util.PasswordVerifier;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,8 +26,11 @@ public class UserService {
 
     private final UserRepo userRepo;
     private final JwtService jwtService;
+    private final LeaveQuotaHelper leaveQuotaHelper;
     private final AuthenticationManager authenticationManager;
     private BCryptPasswordEncoder encoder = new BCryptPasswordEncoder(12);
+    @Value("${app.kafka.topic.notification:warehub-notifications}")
+    private String notificationTopics;
     private final KafkaTemplate<String, NotificationEvent> kafkaTemplate;
     @Value("${app.frontend.url:http://localhost:5173}")
     private String frontendUrl;
@@ -40,6 +44,7 @@ public class UserService {
         user.setRole(userRegistrationRequest.getRole());
         user.setDepartment(userRegistrationRequest.getDepartment());
         user.setEmail(userRegistrationRequest.getEmail());
+        leaveQuotaHelper.applyDefaultBalances(user);
         Users userRegistered = userRepo.save(user);
 
         requestRespondUser.setUser(userRegistered);
@@ -208,7 +213,7 @@ public class UserService {
                     .timestamp(java.time.Instant.now())
                     .build();
 
-            kafkaTemplate.send("warehub-notifications", user.getEmail(), event);
+            kafkaTemplate.send(notificationTopics, user.getEmail(), event);
             log.info("Published PASSWORD_RESET event to Kafka for email={}", user.getEmail());
         });
 
@@ -243,6 +248,21 @@ public class UserService {
         response.setStatusCode(200);
         response.setMessage("Password has been reset successfully. You can now log in.");
         return response;
+    }
+
+    public RequestRespondUser getCurrentUser(String username) {
+        RequestRespondUser requestRespondUser = new RequestRespondUser();
+        Users user = userRepo.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        requestRespondUser.setUsername(user.getUsername());
+        requestRespondUser.setRole(user.getRole());
+        requestRespondUser.setDepartment(user.getDepartment());
+        requestRespondUser.setEmail(user.getEmail());
+        requestRespondUser.setUser(user);
+        requestRespondUser.setStatusCode(200);
+        requestRespondUser.setMessage("Getting current user successfully");
+
+        return requestRespondUser;
     }
 
 

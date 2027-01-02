@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { data } from 'react-router-dom';
+import LeaveManagement from './LeaveManagement';
 
-const UserManagement = ({ user, setUser }) => {
+const UserManagement = ({ user, setUser, openLeaveSection, setOpenLeaveSection }) => {
     const [allUsers, setAllUsers] = useState([]);
     const [showUpdateModal, setShowUpdateModal] = useState(false);
 
@@ -28,7 +28,8 @@ const UserManagement = ({ user, setUser }) => {
                 email: user.email || ''
             });
         }
-    }, [showUpdateModal])
+    }, [showUpdateModal, user]);
+
     const handleChange = (e) => {
         setEditData({ ...editData, [e.target.name]: e.target.value });
     };
@@ -76,7 +77,6 @@ const UserManagement = ({ user, setUser }) => {
     const handleUpdateInfo = async (e) => {
         e.preventDefault();
         try {
-            //let url = "";
             let url = "/api/user/update-user";
             const token = JSON.parse(localStorage.getItem("refreshToken"));
             const config = { 
@@ -113,6 +113,28 @@ const UserManagement = ({ user, setUser }) => {
         }
     };
 
+    // If openLeaveSection is true (from Notification click or Leave button), render LeaveManagement
+    if (openLeaveSection) {
+        return (
+            <div className="animate-fade-in">
+                <div className="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+                    <h4 className="mb-0">
+                        <i className="bi bi-calendar-check me-2 text-primary"></i>
+                        {user.role === 'USER' ? 'My Leave Requests' : 'Employee Leave Applications'}
+                    </h4>
+                    <button 
+                        className="btn btn-outline-secondary btn-sm" 
+                        onClick={() => setOpenLeaveSection(false)}
+                    >
+                        <i className="bi bi-arrow-left me-1"></i> Back to {user.role === 'USER' ? 'My Profile' : 'User Directory'}
+                    </button>
+                </div>
+
+                <LeaveManagement user={user} setUser={setUser}/>
+            </div>
+        );
+    }
+
     return (
         <div className="animate-fade-in">
             {user.role === 'USER' ? (
@@ -122,9 +144,26 @@ const UserManagement = ({ user, setUser }) => {
                         <h2 className="fw-bold">{user.username}</h2>
                         <p className="text-muted mb-4">{user.email}</p>
                         <span className="badge bg-primary px-3 py-2 mb-4">{user.role}</span>
+                        <div className="row g-2 mb-4">
+                            <div className="col-6">
+                                <div className="p-2 bg-white rounded border">
+                                    <small className="text-muted d-block">Annual Leave</small>
+                                    <strong className="fs-5 text-primary">{user.annualLeaveBalance ?? 0} days</strong>
+                                </div>
+                            </div>
+                            <div className="col-6">
+                                <div className="p-2 bg-white rounded border">
+                                    <small className="text-muted d-block">Medical Leave</small>
+                                    <strong className="fs-5 text-success">{user.medicalLeaveBalance ?? 0} days</strong>
+                                </div>
+                            </div>
+                        </div>
                         <div className="d-grid gap-2">
                             <button className="btn btn-primary py-2" onClick={() => setShowUpdateModal(true)}>
                                 <i className="bi bi-pencil-square me-2"></i> Update Information
+                            </button>
+                            <button className="btn btn-outline-primary py-2" onClick={() => setOpenLeaveSection(true)}>
+                                <i className="bi bi-calendar-plus me-2"></i> Apply / View Leave
                             </button>
                         </div>
                     </div>
@@ -134,9 +173,14 @@ const UserManagement = ({ user, setUser }) => {
                 <div>
                     <div className="d-flex justify-content-between align-items-center mb-4">
                         <h4>{user.role} View : User Directory</h4>
-                        <button className="btn btn-outline-primary btn-sm" onClick={() => setShowUpdateModal(true)}>
-                            <i className="bi bi-person-gear me-1"></i> My Profile
-                        </button>
+                        <div className="d-flex gap-2">
+                            <button className="btn btn-primary btn-sm" onClick={() => setOpenLeaveSection(true)}>
+                                <i className="bi bi-calendar-check me-1"></i> Leave Requests
+                            </button>
+                            <button className="btn btn-outline-primary btn-sm" onClick={() => setShowUpdateModal(true)}>
+                                <i className="bi bi-person-gear me-1"></i> My Profile
+                            </button>
+                        </div>
                     </div>
                     <table className="table table-hover border shadow-sm align-middle">
                         <thead className="table-dark">
@@ -227,6 +271,28 @@ const UserManagement = ({ user, setUser }) => {
                                         value={editData.email}
                                         onChange={handleChange}
                                         required />
+                            </div>
+                            <div className="row g-2 mb-4">
+                                <div className="col-6">
+                                    <label className="form-label small fw-bold text-muted">Annual Leave (View Only)</label>
+                                    <input
+                                        type="text"
+                                        className="form-control bg-light"
+                                        value={`${user.annualLeaveBalance ?? 0} days`}
+                                        disabled
+                                        readOnly
+                                    />
+                                </div>
+                                <div className="col-6">
+                                    <label className="form-label small fw-bold text-muted">Medical Leave (View Only)</label>
+                                    <input
+                                        type="text"
+                                        className="form-control bg-light"
+                                        value={`${user.medicalLeaveBalance ?? 0} days`}
+                                        disabled
+                                        readOnly
+                                    />
+                                </div>
                             </div>
                             <div className="d-flex justify-content-end gap-2">
                                 <button type="button" className="btn btn-light" onClick={() => setShowUpdateModal(false)}>Cancel</button>
